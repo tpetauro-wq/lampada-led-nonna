@@ -2002,10 +2002,14 @@
       }
     }
 
-    // Inizializzazione visiva slider e icona PWA al caricamento
+    // Inizializzazione visiva slider, icona PWA e supporto offline
     setRangeFill(briSlider);
     setRangeFill(nightSlider);
     setupAppIconAndManifest();
+
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
   </script>
 </body>
 </html>
