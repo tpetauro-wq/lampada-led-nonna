@@ -1,2015 +1,1790 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b0d12" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Lampada LED" />
-  <title>Lampada LED · Controllo BLE</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g' cx='50%25' cy='46%25' r='44%25'%3E%3Cstop offset='0%25' stop-color='%23fde68a' stop-opacity='0.65'/%3E%3Cstop offset='55%25' stop-color='%23f59e0b' stop-opacity='0.22'/%3E%3Cstop offset='100%25' stop-color='%230b0d12' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='l' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fffbeb'/%3E%3Cstop offset='45%25' stop-color='%23fbbf24'/%3E%3Cstop offset='100%25' stop-color='%23d97706'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230f131c'/%3E%3Ccircle cx='32' cy='30' r='26' fill='url(%23g)'/%3E%3Crect x='22' y='13' width='20' height='4.5' rx='2.2' fill='%23334155'/%3E%3Crect x='20' y='19' width='24' height='26' rx='7' fill='url(%23l)'/%3E%3Crect x='29.5' y='23' width='5' height='18' rx='2.5' fill='%23ffffff' opacity='0.88'/%3E%3Crect x='18' y='46.5' width='28' height='5.5' rx='2.7' fill='%23283144' stroke='%23475569' stroke-width='1'/%3E%3C/svg%3E" />
-  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
-  <link id="appManifest" rel="manifest" href="" />
-  <style>
-    :root {
-      --bg: #0b0d12;
-      --bg-elev: #131722;
-      --card: rgba(20, 24, 34, 0.86);
-      --card-2: #1b2130;
-      --card-3: #22293b;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-hi: rgba(255, 255, 255, 0.16);
-      --text: #f3f5f9;
-      --muted: #8e98ad;
-      --amber: #f59e0b;
-      --amber-hi: #fbbf24;
-      --amber-soft: rgba(245, 158, 11, 0.14);
-      --blue: #38bdf8;
-      --blue-soft: rgba(56, 189, 248, 0.15);
-      --green: #10b981;
-      --green-soft: rgba(16, 185, 129, 0.15);
-      --red: #ef4444;
-      --red-soft: rgba(239, 68, 68, 0.16);
-      --radius: 22px;
-      --glow-rgb: 245, 158, 11;
-      --glow-alpha: 0;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Lampada LED · Controllo BLE</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --bg-elev: #14161e;
+    --bg-elev2: #1c1f2a;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #f3f4f6;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --amber: #f59e0b;
+    --amber-hi: #fde68a;
+    --amber-glow: rgba(245, 158, 11, 0.28);
+    --night: #818cf8;
+    --night-glow: rgba(129, 140, 248, 0.25);
+    --green: #22c55e;
+    --cyan: #38bdf8;
+    --orange: #fb923c;
+    --red: #ef4444;
+    --radius: 20px;
+    --radius-sm: 13px;
+  }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-    }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
 
-    body {
-      position: relative;
-      padding: 16px 14px 48px;
-      overflow-x: hidden;
-    }
+  /* Ambient radial backdrop reacting to lamp state */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -20% -20% auto -20%;
+    height: 460px;
+    background: radial-gradient(circle at 50% 18%, var(--ambient-color, rgba(245,158,11,0.0)), transparent 68%);
+    pointer-events: none;
+    transition: background 0.6s ease, opacity 0.6s ease;
+    z-index: 0;
+  }
 
-    /* Ambient background glow dinamico legato allo stato lampada */
-    .ambient-bg {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      background:
-        radial-gradient(620px 360px at 50% -60px, rgba(var(--glow-rgb), calc(var(--glow-alpha) * 0.34)) 0%, transparent 72%),
-        radial-gradient(380px 260px at 50% 180px, rgba(var(--glow-rgb), calc(var(--glow-alpha) * 0.14)) 0%, transparent 70%);
-      transition: background 0.5s ease;
-    }
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(34px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
 
-    .app {
-      position: relative;
-      z-index: 1;
-      max-width: 456px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 2px 2px;
+  }
 
-    /* Icone SVG */
-    .ico {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .ico-sm { width: 15px; height: 15px; }
-    .ico-lg { width: 22px; height: 22px; }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
 
-    /* Header */
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 4px 2px 2px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      min-width: 0;
-    }
-    .status-orb {
-      position: relative;
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: #4b5563;
-      transition: background 0.3s, box-shadow 0.3s;
-      flex-shrink: 0;
-    }
-    .status-orb.on {
-      background: var(--green);
-      box-shadow: 0 0 12px var(--green);
-    }
-    .status-orb.demo {
-      background: var(--blue);
-      box-shadow: 0 0 12px var(--blue);
-    }
-    .status-orb.busy {
-      background: var(--amber);
-    }
-    .status-orb.busy::after {
-      content: "";
-      position: absolute;
-      inset: -5px;
-      border-radius: 50%;
-      border: 2px solid var(--amber);
-      animation: pulseRing 1.2s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
-    }
+  .brand-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #1f2330, #13151d);
+    border: 1px solid var(--border-strong);
+    display: grid;
+    place-items: center;
+    color: var(--amber);
+    flex-shrink: 0;
+  }
 
-    @keyframes pulseRing {
-      0%   { transform: scale(0.7); opacity: 0.9; }
-      100% { transform: scale(1.9); opacity: 0; }
-    }
+  .brand-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
 
-    .brand-txt {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    h1 {
-      margin: 0;
-      font-size: 1.12rem;
-      font-weight: 750;
-      letter-spacing: -0.02em;
-      line-height: 1.15;
-    }
-    .brand-sub {
-      font-size: 0.74rem;
-      color: var(--muted);
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+  .status-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .btn-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      border: 1px solid transparent;
-      border-radius: 999px;
-      padding: 9px 15px;
-      font-weight: 700;
-      font-size: 0.84rem;
-      cursor: pointer;
-      transition: transform 0.14s ease, background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
-    }
-    .btn-pill:active { transform: scale(0.95); }
-    .btn-connect {
-      background: linear-gradient(135deg, var(--amber-hi), var(--amber));
-      color: #121212;
-      box-shadow: 0 4px 18px rgba(245, 158, 11, 0.28);
-    }
-    .btn-connect.connected {
-      background: var(--card-2);
-      color: var(--text);
-      border-color: var(--border-hi);
-      box-shadow: none;
-    }
-    .btn-demo {
-      background: var(--card-2);
-      color: var(--muted);
-      border-color: var(--border);
-      padding: 9px 12px;
-      font-size: 0.78rem;
-    }
-    .btn-demo.active {
-      background: var(--blue-soft);
-      color: var(--blue);
-      border-color: rgba(56, 189, 248, 0.4);
-    }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--dim);
+    transition: background 0.25s, box-shadow 0.25s;
+  }
+  .dot.on {
+    background: var(--green);
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+  }
+  .dot.busy {
+    background: var(--amber);
+    animation: pulse 1s infinite;
+  }
 
-    /* Card base */
-    .card {
-      background: var(--card);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      transition: opacity 0.28s ease, transform 0.28s ease, border-color 0.28s ease;
-    }
-    .card.disabled {
-      opacity: 0.42;
-      pointer-events: none;
-      filter: saturate(0.55);
-    }
-    .card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 13px;
-    }
-    .card-title {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.09em;
-      color: var(--muted);
-      font-weight: 700;
-    }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.82); }
+  }
 
-    /* Hero Lamp Visualizer */
-    .hero-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 14px 14px 14px 16px;
-      border-radius: 18px;
-      background: linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
-      border: 1px solid var(--border);
-      margin-bottom: 14px;
-      overflow: hidden;
-    }
-    .hero-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      min-width: 0;
-    }
-    .lamp-orb-box {
-      position: relative;
-      width: 62px;
-      height: 62px;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .lamp-halo {
-      position: absolute;
-      inset: -12px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(var(--glow-rgb), 0.72) 0%, rgba(var(--glow-rgb), 0.16) 48%, transparent 72%);
-      opacity: var(--halo-opacity, 0);
-      transform: scale(var(--halo-scale, 0.75));
-      transition: opacity 0.35s ease, transform 0.35s ease, background 0.35s ease;
-      pointer-events: none;
-    }
-    .lamp-core {
-      position: relative;
-      width: 52px;
-      height: 52px;
-      border-radius: 50%;
-      background: var(--card-2);
-      border: 1px solid var(--border-hi);
-      display: grid;
-      place-items: center;
-      color: var(--muted);
-      cursor: pointer;
-      transition: background 0.3s, color 0.3s, border-color 0.3s, box-shadow 0.3s, transform 0.14s;
-    }
-    .lamp-core:active { transform: scale(0.93); }
-    .lamp-core.lit {
-      background: radial-gradient(circle at 35% 30%, #fff7ed 0%, var(--amber-hi) 42%, #d97706 100%);
-      color: #161108;
-      border-color: rgba(254, 243, 199, 0.75);
-      box-shadow: 0 0 26px rgba(245, 158, 11, 0.55);
-    }
-    .lamp-core.lit.night {
-      background: radial-gradient(circle at 35% 30%, #e0f2fe 0%, #38bdf8 48%, #0284c7 100%);
-      color: #071926;
-      border-color: rgba(224, 242, 254, 0.7);
-      box-shadow: 0 0 24px rgba(56, 189, 248, 0.48);
-    }
+  .btn-connect {
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elev2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: transform 0.12s, background 0.2s, border-color 0.2s;
+    flex-shrink: 0;
+  }
+  .btn-connect:active { transform: scale(0.96); }
+  .btn-connect.primary {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    border-color: rgba(253, 230, 138, 0.35);
+    color: #111318;
+  }
+  .btn-connect.connected {
+    background: rgba(34, 197, 94, 0.12);
+    border-color: rgba(34, 197, 94, 0.32);
+    color: #86efac;
+  }
 
-    /* Animazioni live degli effetti sul lamp visualizer */
-    .lamp-orb-box.fx-candle .lamp-halo { animation: fxCandle 1.9s ease-in-out infinite; }
-    .lamp-orb-box.fx-breath .lamp-halo { animation: fxBreath 7s ease-in-out infinite; }
-    .lamp-orb-box.fx-firefly .lamp-halo { animation: fxFirefly 3.4s ease-in-out infinite; }
+  /* Alert banners */
+  .banner {
+    display: none;
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    line-height: 1.45;
+    border: 1px solid var(--border);
+  }
+  .banner.show { display: block; }
+  .banner.warn {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.32);
+    color: #fde68a;
+  }
+  .banner.danger {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fecaca;
+  }
+  .banner.info {
+    background: rgba(56, 189, 248, 0.12);
+    border-color: rgba(56, 189, 248, 0.3);
+    color: #bae6fd;
+  }
 
-    @keyframes fxCandle {
-      0%, 100% { opacity: calc(var(--halo-opacity) * 0.95); transform: scale(1.0); }
-      22%      { opacity: calc(var(--halo-opacity) * 0.72); transform: scale(0.92); }
-      45%      { opacity: calc(var(--halo-opacity) * 1.05); transform: scale(1.06); }
-      68%      { opacity: calc(var(--halo-opacity) * 0.78); transform: scale(0.95); }
-      84%      { opacity: calc(var(--halo-opacity) * 0.98); transform: scale(1.02); }
-    }
-    @keyframes fxBreath {
-      0%, 100% { opacity: var(--halo-opacity); transform: scale(1.08); }
-      50%      { opacity: calc(var(--halo-opacity) * 0.25); transform: scale(0.76); }
-    }
-    @keyframes fxFirefly {
-      0%, 100% { opacity: calc(var(--halo-opacity) * 0.42); transform: scale(0.84); }
-      38%      { opacity: calc(var(--halo-opacity) * 1.08); transform: scale(1.1); }
-      62%      { opacity: calc(var(--halo-opacity) * 0.55); transform: scale(0.9); }
-      82%      { opacity: calc(var(--halo-opacity) * 0.9); transform: scale(1.02); }
-    }
+  /* Cards */
+  .card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    transition: opacity 0.25s;
+  }
+  .card.disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
 
-    .hero-readout {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .hero-pct {
-      font-size: 2.05rem;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      color: var(--text);
-      transition: color 0.25s;
-    }
-    .hero-pct.lit { color: var(--amber-hi); }
-    .hero-pct.night { color: var(--blue); }
-    .hero-meta {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 5px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
 
-    .hero-right {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      flex-shrink: 0;
-    }
-    .btn-action {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 10px 13px;
-      border-radius: 13px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      font-size: 0.82rem;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.18s ease;
-    }
-    .btn-action:active { transform: scale(0.96); }
-    .btn-action.power-on {
-      background: linear-gradient(135deg, var(--amber-hi), var(--amber));
-      color: #141008;
-      border-color: rgba(254, 243, 199, 0.5);
-      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.28);
-    }
-    .btn-action.night-on {
-      background: var(--blue-soft);
-      color: var(--blue);
-      border-color: rgba(56, 189, 248, 0.45);
-    }
+  /* Hero power + brightness */
+  .hero-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
 
-    /* Slider tattile premium */
-    .slider-block {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .range-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-    input[type="range"].lamp-range {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 14px;
-      border-radius: 999px;
-      outline: none;
-      cursor: pointer;
-      background: linear-gradient(
-        to right,
-        var(--range-color, var(--amber)) 0%,
-        var(--range-color, var(--amber)) var(--pct, 70%),
-        #252c3d var(--pct, 70%),
-        #252c3d 100%
-      );
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      transition: box-shadow 0.2s;
-    }
-    input[type="range"].lamp-range::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #ffffff;
-      border: 3px solid var(--range-color, var(--amber));
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.55);
-      cursor: pointer;
-      transition: transform 0.14s ease;
-    }
-    input[type="range"].lamp-range:active::-webkit-slider-thumb {
-      transform: scale(1.12);
-    }
-    input[type="range"].lamp-range::-moz-range-thumb {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: #ffffff;
-      border: 3px solid var(--range-color, var(--amber));
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.55);
-      cursor: pointer;
-    }
-    input[type="range"].lamp-range.slim {
-      height: 10px;
-    }
-    input[type="range"].lamp-range.slim::-webkit-slider-thumb {
-      width: 22px;
-      height: 22px;
-    }
+  .power-orb {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    background: radial-gradient(circle at 35% 30%, #262a38, #14161e);
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.25s ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .power-orb:active { transform: scale(0.93); }
+  .power-orb.is-on {
+    color: #111318;
+    border-color: rgba(254, 243, 199, 0.7);
+    background: radial-gradient(circle at 35% 28%, #fef08a, #f59e0b 70%, #b45309);
+    box-shadow: 0 0 32px rgba(245, 158, 11, 0.45), 0 8px 20px rgba(0, 0, 0, 0.4);
+  }
+  .power-orb.is-night {
+    color: #eef2ff;
+    border-color: rgba(199, 210, 254, 0.55);
+    background: radial-gradient(circle at 35% 28%, #818cf8, #4f46e5 72%, #312e81);
+    box-shadow: 0 0 28px rgba(129, 140, 248, 0.42), 0 8px 20px rgba(0, 0, 0, 0.4);
+  }
 
-    .bri-presets {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 7px;
-    }
-    .mini-chip {
-      padding: 8px 6px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--muted);
-      font-size: 0.78rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .mini-chip:hover { border-color: var(--border-hi); color: var(--text); }
-    .mini-chip:active { transform: scale(0.95); }
-    .mini-chip.active {
-      background: var(--amber-soft);
-      border-color: rgba(245, 158, 11, 0.55);
-      color: #fde68a;
-    }
+  .hero-meta {
+    flex: 1;
+    min-width: 0;
+  }
+  .hero-state {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .hero-sub {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
 
-    /* Scene Rapide (Smart Presets) */
-    .scenes-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-    .scene-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 12px 6px;
-      border-radius: 15px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-    .scene-btn:active { transform: scale(0.95); }
-    .scene-btn:hover { border-color: var(--border-hi); background: var(--card-3); }
-    .scene-ico {
-      width: 34px;
-      height: 34px;
-      border-radius: 11px;
-      display: grid;
-      place-items: center;
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--amber-hi);
-    }
-    .scene-btn[data-scene="sleep"] .scene-ico { color: var(--blue); }
-    .scene-lbl {
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
-    .scene-sub {
-      font-size: 0.67rem;
-      color: var(--muted);
-      margin-top: -3px;
-    }
+  .btn-night {
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elev2);
+    color: var(--text);
+    border-radius: 14px;
+    padding: 10px 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 82px;
+    transition: all 0.18s;
+  }
+  .btn-night:active { transform: scale(0.95); }
+  .btn-night.active {
+    background: rgba(129, 140, 248, 0.18);
+    border-color: rgba(129, 140, 248, 0.55);
+    color: #c7d2fe;
+  }
+  .btn-night span { font-size: 11.5px; font-weight: 600; }
+  .btn-night small { font-size: 10.5px; color: var(--muted); }
+  .btn-night.active small { color: #a5b4fc; }
 
-    /* Effetti */
-    .fx-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 9px;
-    }
-    .fx-btn {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 12px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      font-size: 0.88rem;
-      font-weight: 650;
-      cursor: pointer;
-      text-align: left;
-      transition: all 0.18s ease;
-    }
-    .fx-btn:active { transform: scale(0.97); }
-    .fx-icon-wrap {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      display: grid;
-      place-items: center;
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--muted);
-      transition: all 0.2s;
-      flex-shrink: 0;
-    }
-    .fx-btn.active {
-      background: var(--amber-soft);
-      border-color: rgba(245, 158, 11, 0.6);
-      color: #fef3c7;
-    }
-    .fx-btn.active .fx-icon-wrap {
-      background: rgba(245, 158, 11, 0.22);
-      color: var(--amber-hi);
-    }
-    .fx-txt { display: flex; flex-direction: column; }
-    .fx-sub { font-size: 0.71rem; color: var(--muted); font-weight: 500; margin-top: 1px; }
+  /* Night quick adjuster strip (visible when night mode is active!) */
+  .night-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(129, 140, 248, 0.11);
+    border: 1px solid rgba(129, 140, 248, 0.28);
+    border-radius: 12px;
+    padding: 9px 12px;
+    margin-bottom: 14px;
+  }
+  .night-bar.show { display: flex; }
+  .night-bar-txt {
+    font-size: 12px;
+    color: #c7d2fe;
+    line-height: 1.3;
+  }
+  .night-bar-txt b { color: #fff; }
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .step-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid rgba(199, 210, 254, 0.3);
+    background: rgba(15, 17, 26, 0.7);
+    color: #e0e7ff;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .step-btn:active { transform: scale(0.92); }
 
-    /* Batteria 4S LiFePO4 + Sparkline */
-    .bat-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-    .bat-nums {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-    .bat-main {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-    }
-    .bat-v {
-      font-size: 1.7rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums;
-      line-height: 1;
-    }
-    .bat-pct {
-      font-size: 0.96rem;
-      font-weight: 700;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .bat-cell {
-      font-size: 0.75rem;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
+  /* Custom Range Sliders */
+  .slider-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .slider-val {
+    font-variant-numeric: tabular-nums;
+    color: var(--amber-hi);
+    font-weight: 700;
+  }
 
-    .spark-box {
-      width: 118px;
-      height: 40px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid var(--border);
-      padding: 4px 6px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      flex-shrink: 0;
-    }
-    .spark-svg {
-      width: 100%;
-      height: 24px;
-      overflow: visible;
-    }
-    .spark-lbl {
-      font-size: 0.62rem;
-      color: var(--muted);
-      text-align: right;
-      line-height: 1;
-    }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--bg-elev2);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"].warm {
+    height: 14px;
+    background: linear-gradient(90deg, #f59e0b 0%, #fde68a var(--pct, 70%), #242836 var(--pct, 70%), #242836 100%);
+  }
+  input[type="range"].cool {
+    background: linear-gradient(90deg, #6366f1 0%, #a5b4fc var(--pct, 50%), #242836 var(--pct, 50%), #242836 100%);
+  }
+  input[type="range"].teal {
+    background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 var(--pct, 50%), #242836 var(--pct, 50%), #242836 100%);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #0b0c10;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+    transition: transform 0.12s;
+  }
+  input[type="range"]::-webkit-slider-thumb:active { transform: scale(1.14); }
+  input[type="range"]::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #0b0c10;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  }
 
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.73rem;
-      font-weight: 700;
-      background: var(--green-soft);
-      color: var(--green);
-    }
-    .badge.chg { background: var(--blue-soft); color: var(--blue); }
-    .badge.res { background: var(--amber-soft); color: var(--amber-hi); }
-    .badge.lvc { background: var(--red-soft); color: var(--red); }
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--bg-elev2);
+    color: var(--muted);
+    border-radius: 11px;
+    padding: 8px 4px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .chip:active { transform: scale(0.95); }
+  .chip.active {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: var(--amber-hi);
+  }
 
-    .bar-bg {
-      position: relative;
-      width: 100%;
-      height: 10px;
-      border-radius: 999px;
-      background: #232939;
-      overflow: hidden;
-    }
-    .bar-fill {
-      position: relative;
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      background: var(--green);
-      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s;
-    }
-    .bar-fill.charging::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%);
-      animation: chargeSweep 1.6s linear infinite;
-    }
-    @keyframes chargeSweep {
-      0%   { transform: translateX(-100%); }
-      100% { transform: translateX(100%); }
-    }
+  /* Effects Grid */
+  .fx-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .fx-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-elev2);
+    color: var(--muted);
+    border-radius: 14px;
+    padding: 12px 6px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.18s;
+  }
+  .fx-btn:active { transform: scale(0.95); }
+  .fx-btn span { font-size: 11.5px; font-weight: 600; }
+  .fx-btn.active {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(245, 158, 11, 0.5);
+    color: var(--amber-hi);
+    box-shadow: inset 0 0 18px rgba(245, 158, 11, 0.12);
+  }
 
-    .bat-hint {
-      margin-top: 9px;
-      font-size: 0.75rem;
-      color: var(--muted);
-      display: none;
-      align-items: center;
-      gap: 6px;
-    }
-    .bat-hint.show { display: flex; }
+  .fx-speed-inline {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: none;
+  }
+  .fx-speed-inline.show { display: block; }
 
-    /* Timer Autonomo */
-    .timer-banner {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      padding: 12px 13px;
-      border-radius: 14px;
-      background: rgba(245, 158, 11, 0.08);
-      border: 1px solid rgba(245, 158, 11, 0.28);
-      margin-bottom: 12px;
-    }
-    .timer-banner.active { display: flex; }
-    .timer-banner-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .countdown-big {
-      font-size: 1.35rem;
-      font-weight: 800;
-      color: var(--amber-hi);
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
-    }
-    .timer-eta {
-      font-size: 0.76rem;
-      color: var(--muted);
-    }
-    .timer-actions {
-      display: flex;
-      gap: 6px;
-    }
-    .timer-prog-bg {
-      width: 100%;
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
-      overflow: hidden;
-    }
-    .timer-prog-fill {
-      height: 100%;
-      width: 100%;
-      background: linear-gradient(90deg, var(--amber), var(--amber-hi));
-      transition: width 0.5s linear;
-    }
+  /* Telemetry (Battery + Thermal PETG) */
+  .tele-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .tele-box {
+    background: var(--bg-elev2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .tele-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .tele-main {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .tele-num {
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .tele-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .meter {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%;
+    border-radius: 999px;
+    width: 0%;
+    transition: width 0.4s ease, background 0.3s ease;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--muted);
+  }
+  .badge.ok { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+  .badge.chg { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+  .badge.warn { background: rgba(251, 146, 60, 0.18); color: #fdba74; }
+  .badge.err { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
 
-    .timer-presets {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .chip {
-      padding: 10px 6px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      font-weight: 700;
-      font-size: 0.83rem;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .chip:active {
-      transform: scale(0.95);
-      background: var(--amber-soft);
-      border-color: var(--amber);
-    }
+  /* Timer */
+  .timer-active-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 13px;
+    padding: 10px 13px;
+    margin-bottom: 12px;
+  }
+  .timer-active-bar.show { display: flex; }
+  .timer-clock {
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--amber-hi);
+  }
+  .btn-cancel {
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    background: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
+    border-radius: 9px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
 
-    .input-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .input-num {
-      flex: 1;
-      min-width: 0;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 11px;
-      padding: 10px 12px;
-      font-size: 0.9rem;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-    .input-num:focus { border-color: var(--amber); }
+  .timer-custom {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .num-input {
+    flex: 1;
+    min-width: 0;
+    background: var(--bg-elev2);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    border-radius: 11px;
+    padding: 9px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    outline: none;
+  }
+  .num-input:focus { border-color: var(--amber); }
 
-    .btn-sm {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 10px 14px;
-      border-radius: 11px;
-      border: 1px solid transparent;
-      font-weight: 700;
-      font-size: 0.83rem;
-      cursor: pointer;
-      background: var(--amber);
-      color: #111;
-      white-space: nowrap;
-      transition: transform 0.14s, opacity 0.2s;
-    }
-    .btn-sm:active { transform: scale(0.95); }
-    .btn-sm.ghost {
-      background: var(--card-2);
-      color: var(--text);
-      border-color: var(--border);
-    }
-    .btn-sm.danger {
-      background: var(--red-soft);
-      color: var(--red);
-      border-color: rgba(239, 68, 68, 0.35);
-    }
+  .btn-small {
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elev2);
+    color: var(--text);
+    border-radius: 11px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-small:active { transform: scale(0.96); }
+  .btn-small.accent {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: var(--amber-hi);
+  }
+  .btn-small.danger {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+  }
 
-    /* Rows, Switches, Segmented */
-    .row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 0;
-      border-top: 1px solid var(--border);
-    }
-    .row.first { border-top: none; padding-top: 2px; }
-    .row.col { flex-direction: column; align-items: stretch; gap: 8px; }
-    .row-lbl { font-size: 0.88rem; font-weight: 650; }
-    .row-sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+  /* Toggle Switch */
+  .row-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+  }
+  .row-toggle + .row-toggle,
+  .setting-item + .setting-item {
+    border-top: 1px solid var(--border);
+  }
+  .row-info strong {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .row-info small {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+    line-height: 1.35;
+  }
 
-    .switch {
-      position: relative;
-      width: 48px;
-      height: 27px;
-      flex-shrink: 0;
-    }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider-sw {
-      position: absolute;
-      inset: 0;
-      background: #2c3345;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: background 0.22s;
-    }
-    .slider-sw::before {
-      content: "";
-      position: absolute;
-      width: 21px;
-      height: 21px;
-      left: 3px;
-      top: 3px;
-      background: #fff;
-      border-radius: 50%;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .switch input:checked + .slider-sw { background: var(--amber); }
-    .switch input:checked + .slider-sw::before { transform: translateX(21px); }
+  .switch {
+    position: relative;
+    width: 46px;
+    height: 26px;
+    flex-shrink: 0;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .switch-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #2b3040;
+    border: 1px solid var(--border-strong);
+    transition: background 0.2s;
+    cursor: pointer;
+  }
+  .switch-track::after {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    left: 2px;
+    top: 2px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s;
+  }
+  .switch input:checked + .switch-track {
+    background: var(--amber);
+    border-color: var(--amber);
+  }
+  .switch input:checked + .switch-track::after {
+    transform: translateX(20px);
+  }
 
-    .seg {
-      display: flex;
-      background: var(--card-2);
-      border-radius: 11px;
-      padding: 3px;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-    .seg button {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      padding: 7px 11px;
-      border-radius: 8px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.18s;
-    }
-    .seg button.active {
-      background: var(--amber);
-      color: #111;
-    }
+  /* Settings Accordion */
+  details.settings-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  details.settings-card.disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  details.settings-card > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    user-select: none;
+  }
+  details.settings-card > summary::-webkit-details-marker { display: none; }
+  .chev {
+    transition: transform 0.22s ease;
+    color: var(--muted);
+  }
+  details.settings-card[open] .chev { transform: rotate(180deg); }
 
-    /* Details Settings */
-    details summary {
-      list-style: none;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      user-select: none;
-    }
-    details summary::-webkit-details-marker { display: none; }
-    .chev {
-      color: var(--muted);
-      transition: transform 0.24s ease;
-    }
-    details[open] .chev { transform: rotate(180deg); }
-    .settings-body { margin-top: 12px; }
+  .settings-body {
+    padding: 0 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
 
-    .val-pill {
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 750;
-      font-variant-numeric: tabular-nums;
-      background: var(--blue-soft);
-      color: var(--blue);
-    }
+  .setting-group {
+    background: var(--bg-elev2);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 12px 13px;
+  }
+  .setting-group-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--amber);
+    margin-bottom: 10px;
+  }
 
-    /* Toast */
-    .toast {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translate(-50%, 14px);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(24, 29, 41, 0.96);
-      backdrop-filter: blur(12px);
-      color: var(--text);
-      border: 1px solid var(--border-hi);
-      padding: 10px 16px;
-      border-radius: 999px;
-      font-size: 0.83rem;
-      font-weight: 600;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.24s ease, transform 0.24s ease;
-      z-index: 99;
-      max-width: calc(100vw - 28px);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .toast.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
-  </style>
+  .setting-item {
+    padding: 10px 0;
+  }
+  .setting-item:first-of-type { padding-top: 2px; }
+  .setting-item:last-of-type { padding-bottom: 2px; }
+
+  .setting-help {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 6px;
+    line-height: 1.4;
+  }
+
+  /* Segmented Control */
+  .seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 5px;
+    background: #101219;
+    padding: 4px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    margin-top: 8px;
+  }
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .seg button.active {
+    background: var(--bg-elev2);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  }
+
+  .inline-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    align-items: center;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    transform: translate(-50%, 24px);
+    background: #1e2230;
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 99;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+</style>
 </head>
 <body>
-  <div class="ambient-bg" aria-hidden="true"></div>
+<div class="app">
 
-  <div class="app">
-    <!-- Header -->
-    <header class="header">
-      <div class="brand">
-        <div id="connOrb" class="status-orb"></div>
-        <div class="brand-txt">
-          <h1>Lampada LED</h1>
-          <div id="connSub" class="brand-sub">Non connessa · Web Bluetooth</div>
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Lampada LED</div>
+        <div class="status-line">
+          <span class="dot" id="connDot"></span>
+          <span id="connText">Disconnessa</span>
         </div>
       </div>
-      <div class="header-actions">
-        <button id="btnDemo" class="btn-pill btn-demo" type="button" title="Anteprima offline">Demo</button>
-        <button id="btnConnect" class="btn-pill btn-connect" type="button">
-          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg>
-          <span id="btnConnectTxt">Connetti</span>
-        </button>
+    </div>
+    <button class="btn-connect primary" id="btnConnect">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/>
+      </svg>
+      <span id="btnConnectTxt">Connetti</span>
+    </button>
+  </header>
+
+  <!-- BANNERS -->
+  <div class="banner info" id="bannerBleUnsupported">
+    Questo browser non supporta Web Bluetooth. Apri il file con <b>Chrome / Edge</b> su Android, macOS o Windows (su iPhone usa l'app gratuita <b>Bluefy</b>).
+  </div>
+  <div class="banner warn" id="bannerOldFw">
+    Firmware precedente rilevato: i controlli base funzionano, ma per salvare le nuove impostazioni (Luce Notturna, Minimo LED, Velocità, PETG) carica l'ultimo <code>lampada_esp32c3.ino</code>.
+  </div>
+  <div class="banner danger" id="bannerLvc">
+    <b>Blocco batteria scarica (LVC):</b> la 4S LiFePO4 è sotto 11,70 V. Collega il cavo USB-C per ricaricare e sbloccare la lampada.
+  </div>
+
+  <!-- HERO POWER & BRIGHTNESS -->
+  <section class="card disabled" id="cardHero">
+    <div class="hero-row">
+      <button class="power-orb" id="btnPower" aria-label="Accendi o spegni">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/>
+        </svg>
+      </button>
+      <div class="hero-meta">
+        <div class="hero-state" id="heroState">Spenta</div>
+        <div class="hero-sub" id="heroSub">Premi per accendere la lampada</div>
       </div>
-    </header>
+      <button class="btn-night" id="btnNight" title="Attiva o disattiva Luce Notturna">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <span>Notturna</span>
+        <small id="nightBtnPct">5%</small>
+      </button>
+    </div>
 
-    <!-- Card Principale: Visualizer + Power + Slider -->
-    <section id="cardMain" class="card disabled">
-      <div class="card-head">
-        <span class="card-title">
-          <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
-          Controllo Luce
-        </span>
-        <span id="lvcAlert" class="badge lvc" style="display:none;">
-          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4m0 4h.01"/></svg>
-          Blocco LVC
-        </span>
+    <!-- Quick live adjuster for Night Mode brightness (persists to ESP32 Flash!) -->
+    <div class="night-bar" id="nightQuickBar">
+      <div class="night-bar-txt">
+        Luce Notturna salvata: <b id="nightQuickVal">5%</b><br>
+        <span style="opacity:0.8">Regola qui per salvarla in memoria</span>
       </div>
-
-      <div class="hero-wrap">
-        <div class="hero-left">
-          <div id="lampOrbBox" class="lamp-orb-box">
-            <div class="lamp-halo"></div>
-            <button id="lampOrbBtn" class="lamp-core" type="button" aria-label="Accendi o spegni lampada">
-              <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
-            </button>
-          </div>
-          <div class="hero-readout">
-            <div id="briVal" class="hero-pct">70%</div>
-            <div id="briMeta" class="hero-meta">Spenta · 25 kHz 10-bit</div>
-          </div>
-        </div>
-
-        <div class="hero-right">
-          <button id="btnPower" class="btn-action" type="button">
-            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>
-            <span id="powerTxt">Accendi</span>
-          </button>
-          <button id="btnNight" class="btn-action" type="button">
-            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
-            <span id="nightTxt">Notturna · 5%</span>
-          </button>
-        </div>
+      <div class="stepper">
+        <button class="step-btn" id="btnNightMinus" aria-label="Riduci luce notturna">−</button>
+        <button class="step-btn" id="btnNightPlus" aria-label="Aumenta luce notturna">+</button>
       </div>
+    </div>
 
+    <div class="slider-block">
+      <div class="slider-label">
+        <span>Luminosità</span>
+        <span class="slider-val" id="briVal">70%</span>
+      </div>
+      <input type="range" class="warm" id="sliderBri" min="1" max="100" value="70" style="--pct:70%">
+    </div>
+
+    <div class="presets" id="briPresets">
+      <button class="chip" data-bri="10">10%</button>
+      <button class="chip" data-bri="35">35%</button>
+      <button class="chip" data-bri="70">70%</button>
+      <button class="chip" data-bri="100">100%</button>
+    </div>
+  </section>
+
+  <!-- EFFECTS -->
+  <section class="card disabled" id="cardFx">
+    <div class="card-head">
+      <div class="card-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Effetti Luce
+      </div>
+    </div>
+    <div class="fx-grid" id="fxGrid">
+      <button class="fx-btn active" data-fx="0">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <span>Fissa</span>
+      </button>
+      <button class="fx-btn" data-fx="1">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c2 3.5 4 6 4 9a4 4 0 0 1-8 0c0-3 2-5.5 4-9z"/><path d="M9 18h6v4H9z"/></svg>
+        <span>Candela</span>
+      </button>
+      <button class="fx-btn" data-fx="2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12c2.5-5 5.5-5 8 0s5.5 5 8 0 2.5-5 4 0"/></svg>
+        <span>Respiro</span>
+      </button>
+      <button class="fx-btn" data-fx="3">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><circle cx="19" cy="19" r="1.5" fill="currentColor"/><circle cx="5" cy="18" r="1" fill="currentColor"/></svg>
+        <span>Lucciola</span>
+      </button>
+    </div>
+
+    <div class="fx-speed-inline" id="fxSpeedInline">
       <div class="slider-block">
-        <div class="range-wrap">
-          <input id="briSlider" class="lamp-range" type="range" min="1" max="100" value="70" aria-label="Luminosita" />
+        <div class="slider-label">
+          <span>Velocità effetto</span>
+          <span class="slider-val" id="fxSpdInlineVal">100%</span>
         </div>
-        <div class="bri-presets">
-          <button class="mini-chip" data-bri="15" type="button">15%</button>
-          <button class="mini-chip" data-bri="40" type="button">40%</button>
-          <button class="mini-chip" data-bri="75" type="button">75%</button>
-          <button class="mini-chip" data-bri="100" type="button">100%</button>
+        <input type="range" class="teal" id="sliderFxSpdInline" min="50" max="200" step="5" value="100" style="--pct:33%">
+      </div>
+    </div>
+  </section>
+
+  <!-- BATTERY & THERMAL PETG TELEMETRY -->
+  <section class="card disabled" id="cardTele">
+    <div class="card-head">
+      <div class="card-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg>
+        Batteria 4S &amp; Termica PETG
+      </div>
+    </div>
+    <div class="tele-grid">
+      <div class="tele-box">
+        <div class="tele-top">
+          <span>LiFePO4</span>
+          <span class="badge" id="batBadge">--</span>
         </div>
-      </div>
-    </section>
-
-    <!-- Scene Rapide -->
-    <section id="cardScenes" class="card disabled">
-      <div class="card-head">
-        <span class="card-title">
-          <svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          Scene Rapide
-        </span>
-      </div>
-      <div class="scenes-grid">
-        <button class="scene-btn" data-scene="read" type="button">
-          <span class="scene-ico">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-          </span>
-          <span class="scene-lbl">Lettura</span>
-          <span class="scene-sub">Fissa 80%</span>
-        </button>
-        <button class="scene-btn" data-scene="relax" type="button">
-          <span class="scene-ico">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M12 2c.5 3.5-2 5.5-2 8.5a4 4 0 0 0 8 0c0-3-2.5-5-2-8.5"/><path d="M9 18h6v3H9z"/></svg>
-          </span>
-          <span class="scene-lbl">Relax</span>
-          <span class="scene-sub">Candela 45%</span>
-        </button>
-        <button class="scene-btn" data-scene="sleep" type="button">
-          <span class="scene-ico">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
-          </span>
-          <span class="scene-lbl">Sonno</span>
-          <span class="scene-sub">Notte 30m</span>
-        </button>
-        <button class="scene-btn" data-scene="max" type="button">
-          <span class="scene-ico">
-            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72 1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-          </span>
-          <span class="scene-lbl">Massima</span>
-          <span class="scene-sub">Fissa 100%</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- Effetti -->
-    <section id="cardFx" class="card disabled">
-      <div class="card-head">
-        <span class="card-title">
-          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3m-2.6-6.4-2.1 2.1m-6.6 6.6-2.1 2.1m0-10.8 2.1 2.1m6.6 6.6 2.1 2.1"/></svg>
-          Effetti Luce
-        </span>
-      </div>
-      <div class="fx-grid">
-        <button class="fx-btn active" data-fx="0" type="button">
-          <span class="fx-icon-wrap">
-            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
-          </span>
-          <span class="fx-txt">
-            <span>Luce fissa</span>
-            <span class="fx-sub">Stabile e pulita</span>
-          </span>
-        </button>
-
-        <button class="fx-btn" data-fx="1" type="button">
-          <span class="fx-icon-wrap">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M12 3c-1.8 2.4-3.5 4.4-3.5 7.2a3.5 3.5 0 0 0 7 0C15.5 7.4 13.8 5.4 12 3z"/><path d="M9 17h6v4H9z"/></svg>
-          </span>
-          <span class="fx-txt">
-            <span>Candela</span>
-            <span class="fx-sub">Fiamma organica</span>
-          </span>
-        </button>
-
-        <button class="fx-btn" data-fx="2" type="button">
-          <span class="fx-icon-wrap">
-            <svg class="ico" viewBox="0 0 24 24"><path d="M2 12c2.5-4 5.5-4 8 0s5.5 4 8 0 2.5-4 4 0"/><path d="M2 17c2.5-3 5.5-3 8 0s5.5 3 8 0"/></svg>
-          </span>
-          <span class="fx-txt">
-            <span>Respiro lento</span>
-            <span class="fx-sub">Ciclo 7 secondi</span>
-          </span>
-        </button>
-
-        <button class="fx-btn" data-fx="3" type="button">
-          <span class="fx-icon-wrap">
-            <svg class="ico" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M5 18h.01M19 5h.01"/></svg>
-          </span>
-          <span class="fx-txt">
-            <span>Lucciola</span>
-            <span class="fx-sub">Scintillio morbido</span>
-          </span>
-        </button>
-      </div>
-    </section>
-
-    <!-- Batteria 4S LiFePO4 -->
-    <section id="cardBat" class="card disabled">
-      <div class="card-head">
-        <span class="card-title">
-          <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/></svg>
-          Batteria 4S LiFePO4
-        </span>
-        <span id="batBadge" class="badge">Normale</span>
-      </div>
-
-      <div class="bat-header">
-        <div class="bat-nums">
-          <div class="bat-main">
-            <span id="batVolt" class="bat-v">--,-- V</span>
-            <span id="batPct" class="bat-pct">--%</span>
-          </div>
-          <div id="batCell" class="bat-cell">Media cella: --,-- V</div>
+        <div class="tele-main">
+          <span class="tele-num" id="batPct">--%</span>
+          <span class="tele-sub" id="batVolt">--.-- V</span>
         </div>
-        <div class="spark-box" title="Andamento tensione live">
-          <svg class="spark-svg" viewBox="0 0 100 24" preserveAspectRatio="none">
-            <polyline id="sparkLine" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="0,12 100,12" />
-          </svg>
-          <span id="sparkDelta" class="spark-lbl">Storico live</span>
+        <div class="meter"><div class="meter-fill" id="batBar"></div></div>
+      </div>
+      <div class="tele-box">
+        <div class="tele-top">
+          <span>Colonna PETG</span>
+          <span class="badge" id="thBadge">--</span>
         </div>
-      </div>
-
-      <div class="bar-bg"><div id="batBar" class="bar-fill"></div></div>
-      <div id="batHint" class="bat-hint">
-        <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg>
-        <span id="batHintTxt"></span>
-      </div>
-    </section>
-
-    <!-- Timer Autonomo -->
-    <section id="cardTimer" class="card disabled">
-      <div class="card-head">
-        <span class="card-title">
-          <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6"/></svg>
-          Timer Autonomo
-        </span>
-        <span id="timerStateBadge" class="badge" style="display:none;">Tramonto attivo</span>
-      </div>
-
-      <div id="timerBanner" class="timer-banner">
-        <div class="timer-banner-top">
-          <div>
-            <div id="timerCountdown" class="countdown-big">00:00</div>
-            <div id="timerEta" class="timer-eta">Spegnimento alle --:--</div>
-          </div>
-          <div class="timer-actions">
-            <button id="btnAdd15" class="btn-sm ghost" type="button">+15m</button>
-            <button id="btnStopTimer" class="btn-sm danger" type="button">Annulla</button>
-          </div>
+        <div class="tele-main">
+          <span class="tele-num" id="thLoad">--%</span>
+          <span class="tele-sub" id="thScale">Pot. 100%</span>
         </div>
-        <div class="timer-prog-bg"><div id="timerProg" class="timer-prog-fill"></div></div>
+        <div class="meter"><div class="meter-fill" id="thBar"></div></div>
       </div>
+    </div>
+  </section>
 
-      <div class="timer-presets">
-        <button class="chip" data-min="15" type="button">15 min</button>
-        <button class="chip" data-min="30" type="button">30 min</button>
-        <button class="chip" data-min="45" type="button">45 min</button>
-        <button class="chip" data-min="60" type="button">60 min</button>
+  <!-- AUTONOMOUS TIMER -->
+  <section class="card disabled" id="cardTimer">
+    <div class="card-head">
+      <div class="card-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Timer Spegnimento Autonomo
       </div>
+    </div>
 
-      <div class="input-row">
-        <input id="customMin" class="input-num" type="number" min="1" max="720" placeholder="Minuti personalizzati (1-720)" />
-        <button id="btnStartTimer" class="btn-sm" type="button">Avvia</button>
+    <div class="timer-active-bar" id="timerActiveBar">
+      <div>
+        <div style="font-size:11px; color:var(--muted); font-weight:600;">SPEGNIMENTO TRA</div>
+        <div class="timer-clock" id="timerClock">00:00</div>
       </div>
+      <button class="btn-cancel" id="btnCancelTimer">Annulla</button>
+    </div>
 
-      <div class="row">
-        <div>
-          <div class="row-lbl">Sfumatura tramonto</div>
-          <div class="row-sub">Abbassa gradualmente la luce negli ultimi 3 minuti</div>
-        </div>
-        <label class="switch">
-          <input id="swSunset" type="checkbox" checked />
-          <span class="slider-sw"></span>
-        </label>
+    <div class="presets" style="margin-top:0">
+      <button class="chip" data-min="15">15 min</button>
+      <button class="chip" data-min="30">30 min</button>
+      <button class="chip" data-min="60">1 ora</button>
+      <button class="chip" data-min="120">2 ore</button>
+    </div>
+
+    <div class="timer-custom">
+      <input type="number" class="num-input" id="inputCustomMin" min="1" max="720" placeholder="Minuti personalizzati (1–720)">
+      <button class="btn-small accent" id="btnSetCustomTimer">Avvia</button>
+    </div>
+
+    <div class="row-toggle" style="padding-bottom:0; margin-top:8px; border-top:1px solid var(--border);">
+      <div class="row-info">
+        <strong>Sfumatura Tramonto</strong>
+        <small>Abbassa la luce gradualmente negli ultimi 3 minuti</small>
       </div>
-    </section>
+      <label class="switch">
+        <input type="checkbox" id="chkSunset" checked>
+        <span class="switch-track"></span>
+      </label>
+    </div>
+  </section>
 
-    <!-- Impostazioni & Calibrazione -->
-    <section id="cardSettings" class="card disabled">
-      <details id="settingsDetails">
-        <summary>
-          <span class="card-title">
-            <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            Impostazioni &amp; Calibrazione
-          </span>
-          <svg class="ico chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
+  <!-- ADVANCED SETTINGS (ALL PERSISTED IN ESP32 FLASH) -->
+  <details class="settings-card disabled" id="cardSettings">
+    <summary>
+      <span style="display:flex;align-items:center;gap:7px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Impostazioni Avanzate &amp; Calibrazione
+      </span>
+      <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+    </summary>
 
-        <div class="settings-body">
-          <!-- Intensita Luce Notturna (salvata su ESP32) -->
-          <div class="row col first">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <div>
-                <div class="row-lbl">Intensita luce notturna</div>
-                <div class="row-sub">Salvata in memoria permanente sull'ESP32</div>
-              </div>
-              <span id="nightBriVal" class="val-pill">5%</span>
+    <div class="settings-body">
+
+      <!-- GROUP 1: LUCE, NOTTURNA & MINIMO LED -->
+      <div class="setting-group">
+        <div class="setting-group-title">Luce, Notturna &amp; Minimo LED</div>
+
+        <div class="setting-item">
+          <div class="slider-block">
+            <div class="slider-label">
+              <span>Luminosità Luce Notturna</span>
+              <span class="slider-val" id="setNightBriVal" style="color:#a5b4fc">5%</span>
             </div>
-            <input id="nightBriSlider" class="lamp-range slim" type="range" min="1" max="50" value="5" style="--range-color: var(--blue);" aria-label="Intensita luce notturna" />
+            <input type="range" class="cool" id="sliderNightBri" min="1" max="30" step="1" value="5" style="--pct:14%">
           </div>
+          <div class="setting-help">Salvata permanentemente nella memoria Flash dell'ESP32 (1–30%).</div>
+        </div>
 
-          <div class="row">
-            <div>
-              <div class="row-lbl">Blocca tasto touch</div>
-              <div class="row-sub">Si sblocca sempre riavviando l'interruttore I/O</div>
+        <div class="setting-item">
+          <div class="slider-block">
+            <div class="slider-label">
+              <span>Taratura Minimo LED (MOSFET)</span>
+              <span class="slider-val" id="setKneeVal">0.60%</span>
             </div>
-            <label class="switch">
-              <input id="swLock" type="checkbox" />
-              <span class="slider-sw"></span>
-            </label>
+            <input type="range" class="teal" id="sliderKnee" min="0" max="250" step="5" value="60" style="--pct:24%">
           </div>
-
-          <div class="row">
-            <div>
-              <div class="row-lbl">Doppio tocco touch</div>
-              <div class="row-sub">Azione rapida sul sensore TTP223</div>
-            </div>
-            <div class="seg">
-              <button id="dblNight" class="active" type="button">Notturna</button>
-              <button id="dblFx" type="button">Effetto</button>
-            </div>
-          </div>
-
-          <div class="row col">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <div>
-                <div class="row-lbl">Calibrazione Volt (multimetro)</div>
-                <div class="row-sub">Compensa la tolleranza del partitore 100k/10k</div>
-              </div>
-              <span id="calFactorTxt" class="row-sub" style="font-variant-numeric:tabular-nums;">Fattore: 11.00</span>
-            </div>
-            <div class="input-row" style="margin:2px 0 0;">
-              <input id="calInput" class="input-num" type="number" step="0.01" min="8" max="16" placeholder="Lettura es. 12.93" />
-              <button id="btnCal" class="btn-sm" type="button">Calibra</button>
-              <button id="btnCalReset" class="btn-sm ghost" type="button">Reset</button>
-            </div>
+          <div class="inline-actions">
+            <button class="btn-small accent" id="btnTestMin1">Testa lampada all'1%</button>
+            <span class="setting-help" style="margin:0">Compensa la zona morta dell'IRLZ34N a 25 kHz finché l'1% fa il bagliore minimo visibile.</span>
           </div>
         </div>
-      </details>
-    </section>
-  </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite">
-    <svg class="ico ico-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg>
-    <span id="toastTxt"></span>
-  </div>
+        <div class="setting-item">
+          <div class="slider-block">
+            <div class="slider-label">
+              <span>Durata Soft Fade ON/OFF</span>
+              <span class="slider-val" id="setFadeVal">400 ms</span>
+            </div>
+            <input type="range" class="teal" id="sliderFade" min="0" max="1500" step="50" value="400" style="--pct:27%">
+          </div>
+          <div class="setting-help">0 ms = accensione istantanea; 400–800 ms = transizione morbida.</div>
+        </div>
 
-  <script>
-    const SERVICE_UUID   = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
-    const CHAR_CMD_UUID  = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
-    const CHAR_STAT_UUID = 'cba1d466-344c-4be3-ab3f-189f80dd7518';
+        <div class="setting-item">
+          <div class="slider-block">
+            <div class="slider-label">
+              <span>Velocità Effetti</span>
+              <span class="slider-val" id="setFxSpdVal">100%</span>
+            </div>
+            <input type="range" class="teal" id="sliderFxSpdSet" min="50" max="200" step="5" value="100" style="--pct:33%">
+          </div>
+          <div class="setting-help">Regola il ritmo di Respiro, Candela e Lucciola senza interruzioni.</div>
+        </div>
+      </div>
 
-    const $ = id => document.getElementById(id);
-    const cards = ['cardMain', 'cardScenes', 'cardFx', 'cardBat', 'cardTimer', 'cardSettings'];
-    const enc = new TextEncoder();
-    const dec = new TextDecoder();
+      <!-- GROUP 2: TASTO TOUCH & AVVIO -->
+      <div class="setting-group">
+        <div class="setting-group-title">Tasto Touch &amp; Avvio I/O</div>
 
-    let device = null;
-    let cmdChar = null;
-    let statChar = null;
-    let manualDisconnect = false;
-    let reconnectAttempts = 0;
-    let demoMode = false;
-    let demoInterval = null;
+        <div class="row-toggle" style="padding-top:2px;">
+          <div class="row-info">
+            <strong>Blocca tasto Touch</strong>
+            <small>Evita tocchi involontari (si sblocca sempre riavviando l'interruttore I/O)</small>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="chkTouchLock">
+            <span class="switch-track"></span>
+          </label>
+        </div>
 
-    let isDraggingBri = false;
-    let isDraggingNight = false;
-    let lastBriSend = 0;
-    let lastNightSend = 0;
+        <div class="setting-item">
+          <div class="row-info">
+            <strong>Azione Doppio Tocco</strong>
+            <small>Disattivarlo rende il tocco singolo ON/OFF ancora più reattivo</small>
+          </div>
+          <div class="seg" id="segDblTap">
+            <button data-val="0" class="active">Notturna</button>
+            <button data-val="1">Effetto</button>
+            <button data-val="2">Disattivo</button>
+          </div>
+        </div>
 
-    // Coda serializzata comandi BLE (evita errori GATT in progress)
-    const bleQueue = [];
-    let bleWriting = false;
+        <div class="setting-item">
+          <div class="row-info">
+            <strong>All'accensione interruttore I/O</strong>
+            <small>Cosa fare quando sposti l'interruttore fisico su 1</small>
+          </div>
+          <div class="seg" id="segBootMode">
+            <button data-val="0" class="active">Spenta</button>
+            <button data-val="1">Ultimo stato</button>
+            <button data-val="2">Accesa</button>
+          </div>
+        </div>
+      </div>
 
-    // Storico tensione per sparkline SVG (max 45 campioni)
-    const voltHistory = [];
+      <!-- GROUP 3: PROTEZIONE TERMICA PETG & CALIBRAZIONE BATTERIA -->
+      <div class="setting-group">
+        <div class="setting-group-title">Protezione Termica PETG &amp; Batteria</div>
 
-    // Stato condiviso
-    let state = {
-      pwr: 0,
-      bri: 70,
-      eff: 0,
-      volt: 13.18,
-      pct: 66,
-      batState: 0,
-      tRemSec: 0,
-      tMaxSec: 0,
-      sunset: 1,
-      tLock: 0,
-      dblMode: 0,
-      night: 0,
-      cal: 11.00,
-      nightBri: 5
-    };
+        <div class="setting-item">
+          <div class="slider-block">
+            <div class="slider-label">
+              <span>Limite continuo PETG (Luce Fissa)</span>
+              <span class="slider-val" id="setThSustVal">46%</span>
+            </div>
+            <input type="range" class="warm" id="sliderThSust" min="30" max="85" step="1" value="46" style="--pct:29%">
+          </div>
+          <div class="setting-help">
+            Potenza elettrica continua sicura a 12 V (default 46% ≈ 74% luce percepita). Respiro e Lucciola mantengono comunque i picchi al 100%.
+          </div>
+        </div>
 
-    const FX_NAMES = ['Luce fissa', 'Candela', 'Respiro lento', 'Lucciola'];
-    const FX_CLASSES = ['', 'fx-candle', 'fx-breath', 'fx-firefly'];
+        <div class="setting-item">
+          <div class="row-info">
+            <strong>Calibrazione Tensione (Multimetro)</strong>
+            <small>Fattore attuale: <span id="calFactorVal">11.00</span> · Inserisci i Volt reali misurati sulla batteria</small>
+          </div>
+          <div class="inline-actions">
+            <input type="number" class="num-input" id="inputCalVolt" step="0.01" min="8.00" max="16.00" placeholder="es. 13.24">
+            <button class="btn-small accent" id="btnApplyCal">Applica</button>
+            <button class="btn-small" id="btnResetCal">Reset</button>
+          </div>
+        </div>
 
-    function haptic(ms = 10) {
-      if (navigator.vibrate) {
-        try { navigator.vibrate(ms); } catch (_) {}
+        <div class="setting-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div class="row-info">
+            <strong>Ripristina impostazioni</strong>
+            <small>Riporta tutto ai default (mantiene calibrazione Volt)</small>
+          </div>
+          <button class="btn-small danger" id="btnFactoryReset">Ripristina</button>
+        </div>
+      </div>
+
+    </div>
+  </details>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const SERVICE_UUID   = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+  const CHAR_CMD_UUID  = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+  const CHAR_STAT_UUID = 'cba1d466-344c-4be3-ab3f-189f80dd7518';
+  const FX_NAMES       = ['Luce Fissa', 'Candela', 'Respiro lento', 'Lucciola'];
+
+  // App state synced from ESP32
+  const st = {
+    connected: false,
+    extendedFw: true,
+    pwr: 0,
+    bri: 70,
+    eff: 0,
+    volt: 0,
+    pct: 0,
+    batState: 0,
+    tRemSec: 0,
+    sunset: 1,
+    tLock: 0,
+    dblMode: 0,
+    night: 0,
+    cal: 11.00,
+    nightBri: 5,
+    knee: 60,
+    fxSpd: 100,
+    fadeMs: 400,
+    thSust: 46,
+    bootMode: 0,
+    petgLoad: 0,
+    thScale: 100
+  };
+
+  let bleDevice = null;
+  let cmdChar   = null;
+  let statChar  = null;
+  let countdownHandle = null;
+  let resetConfirmArm = 0;
+
+  // Per-control local edit locks (prevents 1s BLE notify from snapping sliders while dragging)
+  const locks = {};
+  function lockControl(key, ms = 750) {
+    locks[key] = Date.now() + ms;
+  }
+  function isLocked(key) {
+    return (locks[key] || 0) > Date.now();
+  }
+
+  // Serialized BLE Write Queue with per-opcode coalescing (prevents "GATT operation already in progress")
+  const encoder = new TextEncoder();
+  const writeQueue = [];
+  let writing = false;
+  const COALESCE_OPS = new Set(['B', 'M', 'K', 'V', 'F', 'H']);
+
+  function sendCmd(str) {
+    if (!st.connected || !cmdChar) return;
+    const op = str.charAt(0);
+    if (COALESCE_OPS.has(op)) {
+      const idx = writeQueue.findIndex(item => item.charAt(0) === op);
+      if (idx !== -1) {
+        writeQueue[idx] = str;
+      } else {
+        writeQueue.push(str);
+      }
+    } else {
+      writeQueue.push(str);
+    }
+    drainQueue();
+  }
+
+  async function drainQueue() {
+    if (writing || !cmdChar || !st.connected) return;
+    writing = true;
+    while (writeQueue.length > 0 && st.connected && cmdChar) {
+      const payload = writeQueue.shift();
+      const bytes = encoder.encode(payload);
+      try {
+        if (typeof cmdChar.writeValueWithoutResponse === 'function') {
+          await cmdChar.writeValueWithoutResponse(bytes);
+        } else {
+          await cmdChar.writeValue(bytes);
+        }
+      } catch (err) {
+        // Fallback to writeValue if writeWithoutResponse fails on some stacks
+        try {
+          await cmdChar.writeValue(bytes);
+        } catch (err2) {
+          console.warn('BLE write failed:', payload, err2);
+        }
       }
     }
+    writing = false;
+  }
 
-    function showToast(msg) {
-      $('toastTxt').textContent = msg;
-      const t = $('toast');
-      t.classList.add('show');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => t.classList.remove('show'), 2400);
-    }
-
-    function setRangeFill(el) {
+  // Throttled sender for continuous range sliders
+  function makeThrottledSlider(el, lockKey, onVisual, onSend, intervalMs = 55) {
+    let lastSent = 0;
+    let pendingTimer = null;
+    const updateTrack = () => {
       const min = parseFloat(el.min) || 0;
       const max = parseFloat(el.max) || 100;
-      const val = parseFloat(el.value) || 0;
+      const val = parseFloat(el.value);
       const pct = ((val - min) / (max - min)) * 100;
-      el.style.setProperty('--pct', `${pct.toFixed(1)}%`);
-    }
-
-    function setConnectionVisual(mode, subtitle) {
-      // mode: 'off' | 'busy' | 'on' | 'demo'
-      const orb = $('connOrb');
-      orb.className = 'status-orb';
-      if (mode === 'on') orb.classList.add('on');
-      else if (mode === 'busy') orb.classList.add('busy');
-      else if (mode === 'demo') orb.classList.add('demo');
-
-      $('connSub').textContent = subtitle;
-
-      const isActive = (mode === 'on' || mode === 'demo');
-      cards.forEach(id => $(id).classList.toggle('disabled', !isActive));
-
-      const btnConn = $('btnConnect');
-      btnConn.classList.toggle('connected', mode === 'on');
-      $('btnConnectTxt').textContent = (mode === 'on') ? 'Disconnetti' : (mode === 'busy' ? 'Ricerca...' : 'Connetti');
-
-      $('btnDemo').classList.toggle('active', mode === 'demo');
-      $('btnDemo').style.display = (mode === 'on') ? 'none' : 'inline-flex';
-    }
-
-    // Invio BLE affidabile con coda e coalescing su slider (B: e M:)
-    function sendCmd(str) {
-      if (demoMode) {
-        applyDemoCmd(str);
-        return;
-      }
-      if (!cmdChar) return;
-
-      const op = str[0];
-      if (op === 'B' || op === 'M') {
-        for (let i = bleQueue.length - 1; i >= 0; i--) {
-          if (bleQueue[i][0] === op) {
-            bleQueue[i] = str;
-            pumpBleQueue();
-            return;
-          }
-        }
-      }
-      bleQueue.push(str);
-      pumpBleQueue();
-    }
-
-    async function pumpBleQueue() {
-      if (bleWriting || !cmdChar || bleQueue.length === 0) return;
-      bleWriting = true;
-      while (bleQueue.length > 0 && cmdChar) {
-        const next = bleQueue.shift();
-        const bytes = enc.encode(next);
-        try {
-          if (cmdChar.writeValueWithoutResponse) {
-            await cmdChar.writeValueWithoutResponse(bytes);
-          } else {
-            await cmdChar.writeValue(bytes);
-          }
-        } catch (err) {
-          try {
-            await cmdChar.writeValue(bytes);
-          } catch (e2) {
-            console.error('BLE write error:', e2);
-          }
-        }
-      }
-      bleWriting = false;
-    }
-
-    function fmtCountdown(sec) {
-      if (sec <= 0) return '00:00';
-      const h = Math.floor(sec / 3600);
-      const m = Math.floor((sec % 3600) / 60);
-      const s = sec % 60;
-      const pad = n => String(n).padStart(2, '0');
-      return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
-    }
-
-    function fmtEta(sec) {
-      const target = new Date(Date.now() + sec * 1000);
-      const pad = n => String(n).padStart(2, '0');
-      return `Spegnimento alle ${pad(target.getHours())}:${pad(target.getMinutes())}`;
-    }
-
-    function updateSparkline(volt, colorVar) {
-      if (!Number.isFinite(volt) || volt < 1) return;
-      voltHistory.push(volt);
-      if (voltHistory.length > 45) voltHistory.shift();
-
-      const line = $('sparkLine');
-      line.setAttribute('stroke', colorVar);
-
-      if (voltHistory.length < 2) {
-        line.setAttribute('points', '0,12 100,12');
-        $('sparkDelta').textContent = 'Raccolta dati';
-        return;
-      }
-
-      const minV = Math.min(...voltHistory);
-      const maxV = Math.max(...voltHistory);
-      const span = Math.max(0.08, maxV - minV);
-      const mid = (minV + maxV) / 2;
-      const lo = mid - span / 2;
-
-      const pts = voltHistory.map((v, idx) => {
-        const x = (idx / (voltHistory.length - 1)) * 100;
-        const y = 21 - ((v - lo) / span) * 18;
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      }).join(' ');
-      line.setAttribute('points', pts);
-
-      const delta = voltHistory[voltHistory.length - 1] - voltHistory[0];
-      const sign = delta > 0.005 ? '+' : '';
-      $('sparkDelta').textContent = `${sign}${delta.toFixed(2).replace('.', ',')} V`;
-    }
-
-    function renderUI() {
-      const { pwr, bri, eff, volt, pct, batState, tRemSec, sunset, tLock, dblMode, night, cal, nightBri } = state;
-
-      const isLit = (pwr === 1 && batState !== 3);
-      const isNightActive = (isLit && night === 1);
-      const rawLevel = isNightActive ? nightBri : bri;
-      const effectiveLevel = (batState === 2 && rawLevel > 30) ? 30 : rawLevel;
-
-      // Ambient Glow & Lamp Visualizer
-      const root = document.documentElement;
-      if (isLit) {
-        const norm = Math.max(0.18, effectiveLevel / 100);
-        root.style.setProperty('--glow-rgb', isNightActive ? '56, 189, 248' : '245, 158, 11');
-        root.style.setProperty('--glow-alpha', norm.toFixed(2));
-        $('lampOrbBox').style.setProperty('--halo-opacity', Math.min(1, 0.28 + norm * 0.72).toFixed(2));
-        $('lampOrbBox').style.setProperty('--halo-scale', (0.85 + norm * 0.25).toFixed(2));
-      } else {
-        root.style.setProperty('--glow-alpha', '0');
-        $('lampOrbBox').style.setProperty('--halo-opacity', '0');
-        $('lampOrbBox').style.setProperty('--halo-scale', '0.7');
-      }
-
-      const orbBox = $('lampOrbBox');
-      orbBox.className = 'lamp-orb-box';
-      if (isLit && !isNightActive && FX_CLASSES[eff]) {
-        orbBox.classList.add(FX_CLASSES[eff]);
-      }
-
-      const orbCore = $('lampOrbBtn');
-      orbCore.classList.toggle('lit', isLit);
-      orbCore.classList.toggle('night', isNightActive);
-
-      // Power & Night buttons
-      $('btnPower').classList.toggle('power-on', isLit);
-      $('powerTxt').textContent = isLit ? 'Accesa' : 'Spenta';
-      $('btnNight').classList.toggle('night-on', isNightActive);
-      $('nightTxt').textContent = `Notturna · ${nightBri}%`;
-      $('lvcAlert').style.display = (batState === 3) ? 'inline-flex' : 'none';
-
-      // Luminosita & Slider
-      const briValEl = $('briVal');
-      briValEl.classList.toggle('lit', isLit && !isNightActive);
-      briValEl.classList.toggle('night', isNightActive);
-
-      if (!isDraggingBri) {
-        $('briSlider').value = bri;
-        $('briSlider').style.setProperty('--range-color', isNightActive ? 'var(--blue)' : 'var(--amber)');
-        setRangeFill($('briSlider'));
-        briValEl.textContent = isNightActive ? `${nightBri}%` : `${bri}%`;
-      }
-
-      let metaParts = [];
-      if (!isLit) metaParts.push('Spenta');
-      else if (isNightActive) metaParts.push('Luce notturna');
-      else metaParts.push(FX_NAMES[eff] || 'Luce fissa');
-
-      if (batState === 2) metaParts.push('Limite riserva 30%');
-      else if (batState === 1) metaParts.push('Protezione 14,6 V');
-      else metaParts.push('25 kHz · 10-bit');
-      $('briMeta').textContent = metaParts.join(' · ');
-
-      document.querySelectorAll('.mini-chip').forEach(btn => {
-        btn.classList.toggle('active', isLit && !isNightActive && +btn.dataset.bri === bri);
-      });
-
-      // Effetti
-      document.querySelectorAll('.fx-btn').forEach(btn => {
-        btn.classList.toggle('active', +btn.dataset.fx === eff && !isNightActive);
-      });
-
-      // Batteria 4S LiFePO4
-      const isUsb = volt < 4.0;
-      $('batVolt').textContent = `${volt.toFixed(2).replace('.', ',')} V`;
-      $('batPct').textContent = isUsb ? 'USB' : `${pct}%`;
-      $('batCell').textContent = isUsb
-        ? 'Alimentazione da porta USB-C'
-        : `Media cella: ${(volt / 4).toFixed(2).replace('.', ',')} V (4S)`;
-
-      const bar = $('batBar');
-      bar.style.width = `${isUsb ? 100 : pct}%`;
-      bar.classList.toggle('charging', batState === 1);
-
-      const badge = $('batBadge');
-      badge.className = 'badge';
-      let sparkColor = 'var(--green)';
-      let hint = '';
-
-      if (isUsb) {
-        badge.textContent = 'Test USB';
-        badge.classList.add('chg');
-        bar.style.background = 'var(--blue)';
-        sparkColor = 'var(--blue)';
-        hint = 'Modalita banco USB attiva: protezione scarica LVC sospesa.';
-      } else if (batState === 3) {
-        badge.textContent = 'Scarica · Blocco LVC';
-        badge.classList.add('lvc');
-        bar.style.background = 'var(--red)';
-        sparkColor = 'var(--red)';
-        hint = 'Batteria protetta sotto 11,70 V. Collega USB-C per ricaricare fino a 12,80 V.';
-      } else if (batState === 2) {
-        badge.textContent = 'Riserva (max 30%)';
-        badge.classList.add('res');
-        bar.style.background = 'var(--amber)';
-        sparkColor = 'var(--amber)';
-        hint = 'Modalita risparmio energetico attiva: luminosita massima limitata al 30%.';
-      } else if (batState === 1) {
-        badge.textContent = 'In ricarica';
-        badge.classList.add('chg');
-        bar.style.background = 'var(--blue)';
-        sparkColor = 'var(--blue)';
-        hint = 'Compensazione PWM attiva per proteggere i LED 12V durante la carica fino a 14,6 V.';
-      } else {
-        badge.textContent = 'Normale';
-        const low = pct <= 20;
-        bar.style.background = low ? 'var(--amber)' : 'var(--green)';
-        sparkColor = low ? 'var(--amber)' : 'var(--green)';
-      }
-
-      $('batHint').classList.toggle('show', hint.length > 0);
-      $('batHintTxt').textContent = hint;
-      updateSparkline(volt, sparkColor);
-
-      // Timer autonomo
-      const timerOn = tRemSec > 0;
-      $('timerBanner').classList.toggle('active', timerOn);
-      if (timerOn) {
-        if (tRemSec > state.tMaxSec) state.tMaxSec = tRemSec;
-        $('timerCountdown').textContent = fmtCountdown(tRemSec);
-        $('timerEta').textContent = fmtEta(tRemSec);
-        const progPct = state.tMaxSec > 0 ? Math.min(100, (tRemSec / state.tMaxSec) * 100) : 100;
-        $('timerProg').style.width = `${progPct.toFixed(1)}%`;
-      } else {
-        state.tMaxSec = 0;
-      }
-      const inSunset = timerOn && sunset === 1 && tRemSec <= 180;
-      $('timerStateBadge').style.display = inSunset ? 'inline-flex' : 'none';
-      $('timerStateBadge').className = 'badge res';
-      $('swSunset').checked = (sunset === 1);
-
-      // Impostazioni
-      if (!isDraggingNight) {
-        $('nightBriSlider').value = nightBri;
-        setRangeFill($('nightBriSlider'));
-        $('nightBriVal').textContent = `${nightBri}%`;
-      }
-      $('swLock').checked = (tLock === 1);
-      $('dblNight').classList.toggle('active', dblMode === 0);
-      $('dblFx').classList.toggle('active', dblMode === 1);
-      $('calFactorTxt').textContent = `Fattore: ${cal.toFixed(2)}`;
-    }
-
-    function handleStatus(ev) {
-      const raw = dec.decode(ev.target.value).trim();
-      const parts = raw.split(',');
-      if (parts.length < 12) return;
-
-      const prevRem = state.tRemSec;
-      state.pwr      = +parts[0];
-      state.bri      = +parts[1];
-      state.eff      = +parts[2];
-      state.volt     = parseFloat(parts[3]);
-      state.pct      = +parts[4];
-      state.batState = +parts[5];
-      state.tRemSec  = +parts[6];
-      state.sunset   = +parts[7];
-      state.tLock    = +parts[8];
-      state.dblMode  = +parts[9];
-      state.night    = +parts[10];
-      state.cal      = parseFloat(parts[11]);
-      state.nightBri = (parts.length >= 13 && !Number.isNaN(+parts[12]))
-        ? Math.max(1, Math.min(50, +parts[12]))
-        : state.nightBri;
-
-      if (state.tRemSec > prevRem + 2) {
-        state.tMaxSec = state.tRemSec;
-      }
-
-      renderUI();
-    }
-
-    // ==================== CONNESSIONE BLE & AUTO-RECONNECT ====================
-    async function attachGatt(dev) {
-      const server = await dev.gatt.connect();
-      const service = await server.getPrimaryService(SERVICE_UUID);
-      cmdChar = await service.getCharacteristic(CHAR_CMD_UUID);
-      statChar = await service.getCharacteristic(CHAR_STAT_UUID);
-      await statChar.startNotifications();
-      statChar.removeEventListener('characteristicvaluechanged', handleStatus);
-      statChar.addEventListener('characteristicvaluechanged', handleStatus);
-
-      reconnectAttempts = 0;
-      setConnectionVisual('on', `Connessa · ${dev.name || 'Lampada LED'}`);
-      sendCmd('Q');
-    }
-
-    async function handleUnexpectedDisconnect() {
-      cmdChar = null;
-      statChar = null;
-      bleQueue.length = 0;
-      bleWriting = false;
-
-      if (manualDisconnect || !device) {
-        setConnectionVisual('off', 'Disconnessa · Web Bluetooth');
-        showToast('Lampada disconnessa');
-        return;
-      }
-
-      // Tentativo riconnessione automatica gentile
-      if (reconnectAttempts < 3) {
-        reconnectAttempts++;
-        setConnectionVisual('busy', `Riconnessione (${reconnectAttempts}/3)...`);
-        await new Promise(r => setTimeout(r, 900 * reconnectAttempts));
-        if (manualDisconnect || !device) return;
-        try {
-          await attachGatt(device);
-          showToast('Connessione ripristinata');
-          return;
-        } catch (_) {
-          handleUnexpectedDisconnect();
-          return;
-        }
-      }
-
-      setConnectionVisual('off', 'Connessione persa · Tocca Connetti');
-      showToast('Connessione BLE interrotta');
-    }
-
-    async function toggleConnect() {
-      if (demoMode) stopDemo();
-
-      if (device && device.gatt.connected) {
-        manualDisconnect = true;
-        device.gatt.disconnect();
-        return;
-      }
-      if (!navigator.bluetooth) {
-        showToast('Web Bluetooth non supportato su questo browser');
-        return;
-      }
-
-      manualDisconnect = false;
-      setConnectionVisual('busy', 'Ricerca dispositivo BLE...');
-
-      try {
-        device = await navigator.bluetooth.requestDevice({
-          filters: [{ namePrefix: 'Lampada' }],
-          optionalServices: [SERVICE_UUID]
-        });
-        device.removeEventListener('gattserverdisconnected', handleUnexpectedDisconnect);
-        device.addEventListener('gattserverdisconnected', handleUnexpectedDisconnect);
-
-        setConnectionVisual('busy', 'Connessione in corso...');
-        voltHistory.length = 0;
-        await attachGatt(device);
-        haptic(15);
-        showToast('Connesso alla lampada');
-      } catch (e) {
-        setConnectionVisual('off', 'Non connessa · Web Bluetooth');
-        if (e.name !== 'NotFoundError') {
-          showToast('Errore di connessione BLE');
-        }
-      }
-    }
-
-    // ==================== MODALITA DEMO OFFLINE ====================
-    function startDemo() {
-      if (device && device.gatt.connected) return;
-      demoMode = true;
-      voltHistory.length = 0;
-      state = {
-        pwr: 1, bri: 72, eff: 0, volt: 13.16, pct: 62, batState: 0,
-        tRemSec: 0, tMaxSec: 0, sunset: 1, tLock: 0, dblMode: 0,
-        night: 0, cal: 11.00, nightBri: 5
-      };
-      setConnectionVisual('demo', 'Modalita Demo offline · Simulazione');
-      renderUI();
-      showToast('Modalita Demo attiva');
-
-      clearInterval(demoInterval);
-      demoInterval = setInterval(() => {
-        if (!demoMode) return;
-        if (state.tRemSec > 0) {
-          state.tRemSec--;
-          if (state.tRemSec === 0) state.pwr = 0;
-        }
-        state.volt = +(13.14 + Math.sin(Date.now() / 6000) * 0.03).toFixed(2);
-        renderUI();
-      }, 1000);
-    }
-
-    function stopDemo() {
-      demoMode = false;
-      clearInterval(demoInterval);
-      setConnectionVisual('off', 'Non connessa · Web Bluetooth');
-    }
-
-    function applyDemoCmd(str) {
-      const op = str[0];
-      const val = str.includes(':') ? str.slice(2) : '';
-      if (op === 'P') { state.pwr = +val ? 1 : 0; if (!state.pwr) state.tRemSec = 0; }
-      else if (op === 'B') { state.bri = Math.max(1, Math.min(100, +val)); state.night = 0; state.pwr = 1; }
-      else if (op === 'E') { state.eff = Math.max(0, Math.min(3, +val)); state.night = 0; state.pwr = 1; }
-      else if (op === 'N') { state.night = +val ? 1 : 0; if (state.night) state.pwr = 1; }
-      else if (op === 'M') { state.nightBri = Math.max(1, Math.min(50, +val)); }
-      else if (op === 'T') {
-        const m = Math.max(0, Math.min(720, +val));
-        state.tRemSec = m * 60;
-        state.tMaxSec = state.tRemSec;
-        if (m > 0) state.pwr = 1;
-      }
-      else if (op === 'S') { state.sunset = +val ? 1 : 0; }
-      else if (op === 'L') { state.tLock = +val ? 1 : 0; }
-      else if (op === 'D') { state.dblMode = +val ? 1 : 0; }
-      else if (op === 'C') {
-        const v = parseFloat(val);
-        if (v <= 0.1) state.cal = 11.00;
-        else if (v >= 8 && v <= 16) { state.cal = +(11 * (v / state.volt)).toFixed(2); state.volt = v; }
-      }
-      renderUI();
-    }
-
-    // ==================== EVENTI UI ====================
-    $('btnConnect').onclick = toggleConnect;
-    $('btnDemo').onclick = () => demoMode ? stopDemo() : startDemo();
-
-    const togglePower = () => {
-      haptic(12);
-      sendCmd(state.pwr ? 'P:0' : 'P:1');
+      el.style.setProperty('--pct', pct.toFixed(1) + '%');
     };
-    $('btnPower').onclick = togglePower;
-    $('lampOrbBtn').onclick = togglePower;
-
-    $('btnNight').onclick = () => {
-      haptic(10);
-      sendCmd((state.pwr && state.night) ? 'N:0' : 'N:1');
-    };
-
-    // Slider Luminosita Principale
-    const briSlider = $('briSlider');
-    briSlider.addEventListener('pointerdown', () => { isDraggingBri = true; });
-    briSlider.addEventListener('input', () => {
-      $('briVal').textContent = `${briSlider.value}%`;
-      briSlider.style.setProperty('--range-color', 'var(--amber)');
-      setRangeFill(briSlider);
+    el.addEventListener('input', () => {
+      lockControl(lockKey, 900);
+      updateTrack();
+      const v = parseInt(el.value, 10);
+      onVisual(v);
       const now = Date.now();
-      if (now - lastBriSend >= 55) {
-        lastBriSend = now;
-        sendCmd(`B:${briSlider.value}`);
+      if (now - lastSent >= intervalMs) {
+        lastSent = now;
+        onSend(v);
+      } else {
+        clearTimeout(pendingTimer);
+        pendingTimer = setTimeout(() => {
+          lastSent = Date.now();
+          onSend(parseInt(el.value, 10));
+        }, intervalMs);
       }
     });
-    const endBriDrag = () => {
-      if (!isDraggingBri) return;
-      isDraggingBri = false;
-      sendCmd(`B:${briSlider.value}`);
-    };
-    briSlider.addEventListener('pointerup', endBriDrag);
-    briSlider.addEventListener('pointercancel', endBriDrag);
-    briSlider.addEventListener('change', endBriDrag);
+    el.addEventListener('change', () => {
+      clearTimeout(pendingTimer);
+      lockControl(lockKey, 900);
+      updateTrack();
+      const v = parseInt(el.value, 10);
+      onVisual(v);
+      onSend(v);
+      if (lockKey !== 'bri') showToast('Impostazione salvata in memoria');
+    });
+    return { updateTrack };
+  }
 
-    // Preset Luminosita rapidi
-    document.querySelectorAll('.mini-chip').forEach(btn => {
-      btn.onclick = () => {
-        haptic(8);
-        sendCmd(`B:${btn.dataset.bri}`);
-      };
+  // DOM refs
+  const $ = id => document.getElementById(id);
+  const el = {
+    connDot: $('connDot'), connText: $('connText'),
+    btnConnect: $('btnConnect'), btnConnectTxt: $('btnConnectTxt'),
+    bannerBle: $('bannerBleUnsupported'), bannerOldFw: $('bannerOldFw'), bannerLvc: $('bannerLvc'),
+    cards: [$('cardHero'), $('cardFx'), $('cardTele'), $('cardTimer'), $('cardSettings')],
+    btnPower: $('btnPower'), heroState: $('heroState'), heroSub: $('heroSub'),
+    btnNight: $('btnNight'), nightBtnPct: $('nightBtnPct'),
+    nightQuickBar: $('nightQuickBar'), nightQuickVal: $('nightQuickVal'),
+    btnNightMinus: $('btnNightMinus'), btnNightPlus: $('btnNightPlus'),
+    sliderBri: $('sliderBri'), briVal: $('briVal'), briPresets: $('briPresets'),
+    fxGrid: $('fxGrid'), fxSpeedInline: $('fxSpeedInline'),
+    sliderFxSpdInline: $('sliderFxSpdInline'), fxSpdInlineVal: $('fxSpdInlineVal'),
+    batBadge: $('batBadge'), batPct: $('batPct'), batVolt: $('batVolt'), batBar: $('batBar'),
+    thBadge: $('thBadge'), thLoad: $('thLoad'), thScale: $('thScale'), thBar: $('thBar'),
+    timerActiveBar: $('timerActiveBar'), timerClock: $('timerClock'), btnCancelTimer: $('btnCancelTimer'),
+    inputCustomMin: $('inputCustomMin'), btnSetCustomTimer: $('btnSetCustomTimer'),
+    chkSunset: $('chkSunset'),
+    sliderNightBri: $('sliderNightBri'), setNightBriVal: $('setNightBriVal'),
+    sliderKnee: $('sliderKnee'), setKneeVal: $('setKneeVal'), btnTestMin1: $('btnTestMin1'),
+    sliderFade: $('sliderFade'), setFadeVal: $('setFadeVal'),
+    sliderFxSpdSet: $('sliderFxSpdSet'), setFxSpdVal: $('setFxSpdVal'),
+    chkTouchLock: $('chkTouchLock'), segDblTap: $('segDblTap'), segBootMode: $('segBootMode'),
+    sliderThSust: $('sliderThSust'), setThSustVal: $('setThSustVal'),
+    calFactorVal: $('calFactorVal'), inputCalVolt: $('inputCalVolt'),
+    btnApplyCal: $('btnApplyCal'), btnResetCal: $('btnResetCal'),
+    btnFactoryReset: $('btnFactoryReset'),
+    toast: $('toast')
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2200);
+  }
+
+  function setSliderVal(input, value) {
+    input.value = value;
+    const min = parseFloat(input.min) || 0;
+    const max = parseFloat(input.max) || 100;
+    const pct = ((value - min) / (max - min)) * 100;
+    input.style.setProperty('--pct', Math.max(0, Math.min(100, pct)).toFixed(1) + '%');
+  }
+
+  function formatTimer(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    const pad = n => String(n).padStart(2, '0');
+    return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  }
+
+  function renderUI() {
+    // Connection state
+    el.cards.forEach(c => c.classList.toggle('disabled', !st.connected));
+    if (st.connected) {
+      el.connDot.className = 'dot on';
+      el.connText.textContent = 'Connessa · BLE';
+      el.btnConnect.className = 'btn-connect connected';
+      el.btnConnectTxt.textContent = 'Disconnetti';
+    } else {
+      el.connDot.className = 'dot';
+      el.connText.textContent = 'Disconnessa';
+      el.btnConnect.className = 'btn-connect primary';
+      el.btnConnectTxt.textContent = 'Connetti';
+    }
+
+    el.bannerOldFw.classList.toggle('show', st.connected && !st.extendedFw);
+    el.bannerLvc.classList.toggle('show', st.connected && st.batState === 3);
+
+    // Ambient backdrop & Power orb
+    const isOn = st.connected && st.pwr === 1;
+    const isNight = isOn && st.night === 1;
+    el.btnPower.classList.toggle('is-on', isOn && !isNight);
+    el.btnPower.classList.toggle('is-night', isNight);
+
+    if (!isOn) {
+      document.documentElement.style.setProperty('--ambient-color', 'rgba(245,158,11,0)');
+      el.heroState.textContent = st.connected ? 'Spenta' : 'Non connessa';
+      el.heroSub.textContent = st.connected
+        ? (st.batState === 3 ? 'Bloccata per batteria scarica' : 'Tocca il pulsante per accendere')
+        : 'Connettiti via Bluetooth alla lampada';
+    } else if (isNight) {
+      document.documentElement.style.setProperty('--ambient-color', 'rgba(129,140,248,0.22)');
+      el.heroState.textContent = `Notturna · ${st.nightBri}%`;
+      el.heroSub.textContent = 'Luce soffusa fissa (livello salvato)';
+    } else {
+      const alpha = (0.08 + (st.bri / 100) * 0.28).toFixed(3);
+      document.documentElement.style.setProperty('--ambient-color', `rgba(245,158,11,${alpha})`);
+      el.heroState.textContent = `${st.bri}%`;
+      el.heroSub.textContent = st.batState === 2
+        ? `${FX_NAMES[st.eff]} · Limite riserva 30%`
+        : FX_NAMES[st.eff];
+    }
+
+    // Night mode button & quick adjuster
+    el.btnNight.classList.toggle('active', st.night === 1 && st.pwr === 1);
+    el.nightBtnPct.textContent = `${st.nightBri}%`;
+    el.nightQuickVal.textContent = `${st.nightBri}%`;
+    el.nightQuickBar.classList.toggle('show', st.connected && st.night === 1 && st.pwr === 1);
+
+    // Brightness slider & presets
+    if (!isLocked('bri')) {
+      setSliderVal(el.sliderBri, st.bri);
+      el.briVal.textContent = `${st.bri}%`;
+    }
+    el.briPresets.querySelectorAll('.chip').forEach(btn => {
+      const v = parseInt(btn.dataset.bri, 10);
+      btn.classList.toggle('active', isOn && !isNight && st.bri === v);
     });
 
-    // Scene Rapide
-    document.querySelectorAll('.scene-btn').forEach(btn => {
-      btn.onclick = () => {
-        haptic(12);
-        const s = btn.dataset.scene;
-        if (s === 'read') {
-          sendCmd('E:0');
-          sendCmd('B:80');
-          showToast('Scena Lettura attivata');
-        } else if (s === 'relax') {
-          sendCmd('E:1');
-          sendCmd('B:45');
-          showToast('Scena Relax attivata');
-        } else if (s === 'sleep') {
-          sendCmd('S:1');
-          sendCmd('N:1');
-          sendCmd('T:30');
-          showToast('Scena Sonno: Notturna + Timer 30 min');
-        } else if (s === 'max') {
-          sendCmd('E:0');
-          sendCmd('B:100');
-          showToast('Scena Massima attivata');
-        }
-      };
+    // Effects & inline speed
+    el.fxGrid.querySelectorAll('.fx-btn').forEach(btn => {
+      const fx = parseInt(btn.dataset.fx, 10);
+      btn.classList.toggle('active', st.eff === fx && st.night === 0);
     });
+    el.fxSpeedInline.classList.toggle('show', st.eff > 0 && st.night === 0);
 
-    // Effetti
-    document.querySelectorAll('.fx-btn').forEach(btn => {
-      btn.onclick = () => {
-        haptic(8);
-        sendCmd(`E:${btn.dataset.fx}`);
-      };
-    });
+    // Battery telemetry
+    if (st.connected) {
+      const isUsb = st.volt < 4.0;
+      el.batVolt.textContent = `${st.volt.toFixed(2)} V`;
+      el.batPct.textContent = isUsb ? 'USB' : `${st.pct}%`;
+      el.batBar.style.width = (isUsb ? 100 : st.pct) + '%';
+
+      let bCls = 'badge ok', bTxt = 'OK', bCol = '#22c55e';
+      if (isUsb) { bCls = 'badge chg'; bTxt = 'Test USB'; bCol = '#38bdf8'; }
+      else if (st.batState === 1) { bCls = 'badge chg'; bTxt = 'In ricarica'; bCol = '#38bdf8'; }
+      else if (st.batState === 2) { bCls = 'badge warn'; bTxt = 'Riserva 30%'; bCol = '#fb923c'; }
+      else if (st.batState === 3) { bCls = 'badge err'; bTxt = 'Blocco LVC'; bCol = '#ef4444'; }
+      else if (st.pct <= 25) { bCls = 'badge warn'; bTxt = 'Bassa'; bCol = '#f59e0b'; }
+
+      el.batBadge.className = bCls;
+      el.batBadge.textContent = bTxt;
+      el.batBar.style.background = bCol;
+
+      // Thermal PETG telemetry
+      el.thLoad.textContent = st.extendedFw ? `${st.petgLoad}%` : '--';
+      el.thScale.textContent = st.extendedFw ? `Pot. ${st.thScale}%` : 'n/d';
+      el.thBar.style.width = (st.extendedFw ? st.petgLoad : 0) + '%';
+      let tCls = 'badge ok', tTxt = 'Fresca', tCol = '#22c55e';
+      if (!st.extendedFw) { tCls = 'badge'; tTxt = 'n/d'; tCol = '#64748b'; }
+      else if (st.thScale < 96) { tCls = 'badge warn'; tTxt = 'Eco Termico'; tCol = '#fb923c'; }
+      else if (st.petgLoad >= 75) { tCls = 'badge warn'; tTxt = 'Tiepida'; tCol = '#f59e0b'; }
+      el.thBadge.className = tCls;
+      el.thBadge.textContent = tTxt;
+      el.thBar.style.background = tCol;
+    }
 
     // Timer
-    document.querySelectorAll('.chip').forEach(btn => {
-      btn.onclick = () => {
-        haptic(10);
-        const mins = +btn.dataset.min;
-        state.tMaxSec = mins * 60;
-        sendCmd(`T:${mins}`);
-        showToast(`Timer impostato a ${mins} min`);
-      };
-    });
+    el.timerActiveBar.classList.toggle('show', st.connected && st.tRemSec > 0);
+    el.timerClock.textContent = formatTimer(st.tRemSec);
+    if (!isLocked('sunset')) el.chkSunset.checked = st.sunset === 1;
 
-    $('btnStartTimer').onclick = () => {
-      const m = parseInt($('customMin').value, 10);
-      if (!m || m < 1 || m > 720) return showToast('Inserisci tra 1 e 720 minuti');
-      haptic(10);
-      state.tMaxSec = m * 60;
-      sendCmd(`T:${m}`);
-      $('customMin').value = '';
-      showToast(`Timer avviato (${m} min)`);
-    };
+    // Advanced Settings sync (respecting active user drag locks!)
+    if (!isLocked('nightBri')) {
+      setSliderVal(el.sliderNightBri, st.nightBri);
+      el.setNightBriVal.textContent = `${st.nightBri}%`;
+    }
+    if (!isLocked('knee')) {
+      setSliderVal(el.sliderKnee, st.knee);
+      el.setKneeVal.textContent = `${(st.knee * 0.01).toFixed(2)}%`;
+    }
+    if (!isLocked('fadeMs')) {
+      setSliderVal(el.sliderFade, st.fadeMs);
+      el.setFadeVal.textContent = st.fadeMs === 0 ? 'Istantaneo' : `${st.fadeMs} ms`;
+    }
+    if (!isLocked('fxSpd')) {
+      setSliderVal(el.sliderFxSpdSet, st.fxSpd);
+      setSliderVal(el.sliderFxSpdInline, st.fxSpd);
+      el.setFxSpdVal.textContent = `${st.fxSpd}%`;
+      el.fxSpdInlineVal.textContent = `${st.fxSpd}%`;
+    }
+    if (!isLocked('tLock')) el.chkTouchLock.checked = st.tLock === 1;
+    if (!isLocked('dblMode')) {
+      el.segDblTap.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.val, 10) === st.dblMode);
+      });
+    }
+    if (!isLocked('bootMode')) {
+      el.segBootMode.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.val, 10) === st.bootMode);
+      });
+    }
+    if (!isLocked('thSust')) {
+      setSliderVal(el.sliderThSust, st.thSust);
+      el.setThSustVal.textContent = `${st.thSust}%`;
+    }
+    el.calFactorVal.textContent = st.cal.toFixed(2);
+  }
 
-    $('btnAdd15').onclick = () => {
-      haptic(10);
-      const nextMin = Math.min(720, Math.ceil(state.tRemSec / 60) + 15);
-      state.tMaxSec = Math.max(state.tMaxSec, nextMin * 60);
-      sendCmd(`T:${nextMin}`);
-      showToast(`Timer esteso a ${nextMin} min`);
-    };
+  function parseStatus(csv) {
+    const p = csv.trim().split(',');
+    if (p.length < 12) return;
+    st.pwr      = parseInt(p[0], 10) || 0;
+    st.bri      = parseInt(p[1], 10) || 70;
+    st.eff      = parseInt(p[2], 10) || 0;
+    st.volt     = parseFloat(p[3]) || 0;
+    st.pct      = parseInt(p[4], 10) || 0;
+    st.batState = parseInt(p[5], 10) || 0;
+    st.tRemSec  = parseInt(p[6], 10) || 0;
+    st.sunset   = parseInt(p[7], 10) || 0;
+    st.tLock    = parseInt(p[8], 10) || 0;
+    st.dblMode  = parseInt(p[9], 10) || 0;
+    st.night    = parseInt(p[10], 10) || 0;
+    st.cal      = parseFloat(p[11]) || 11.0;
 
-    $('btnStopTimer').onclick = () => {
-      haptic(10);
-      sendCmd('T:0');
-      showToast('Timer annullato');
-    };
+    if (p.length >= 20) {
+      st.extendedFw = true;
+      st.nightBri   = parseInt(p[12], 10) || 5;
+      st.knee       = parseInt(p[13], 10) || 0;
+      st.fxSpd      = parseInt(p[14], 10) || 100;
+      st.fadeMs     = parseInt(p[15], 10) || 0;
+      st.thSust     = parseInt(p[16], 10) || 46;
+      st.bootMode   = parseInt(p[17], 10) || 0;
+      st.petgLoad   = parseInt(p[18], 10) || 0;
+      st.thScale    = parseInt(p[19], 10) || 100;
+    } else {
+      st.extendedFw = false;
+    }
+    renderUI();
+  }
 
-    $('swSunset').onchange = e => {
-      haptic(8);
-      sendCmd(`S:${e.target.checked ? 1 : 0}`);
-    };
+  // BLE Connect / Disconnect
+  async function connectBle() {
+    if (!navigator.bluetooth) {
+      el.bannerBle.classList.add('show');
+      return;
+    }
+    if (st.connected && bleDevice && bleDevice.gatt.connected) {
+      bleDevice.gatt.disconnect();
+      return;
+    }
+    try {
+      el.connDot.className = 'dot busy';
+      el.connText.textContent = 'Ricerca dispositivo...';
+      bleDevice = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [SERVICE_UUID] }],
+        optionalServices: [SERVICE_UUID]
+      });
+      bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
 
-    // Slider Luce Notturna (1..50%, salvato in Flash ESP32)
-    const nightSlider = $('nightBriSlider');
-    nightSlider.addEventListener('pointerdown', () => { isDraggingNight = true; });
-    nightSlider.addEventListener('input', () => {
-      $('nightBriVal').textContent = `${nightSlider.value}%`;
-      $('nightTxt').textContent = `Notturna · ${nightSlider.value}%`;
-      setRangeFill(nightSlider);
-      const now = Date.now();
-      if (now - lastNightSend >= 70) {
-        lastNightSend = now;
-        sendCmd(`M:${nightSlider.value}`);
-      }
-    });
-    const endNightDrag = () => {
-      if (!isDraggingNight) return;
-      isDraggingNight = false;
-      sendCmd(`M:${nightSlider.value}`);
-      showToast(`Luce notturna salvata al ${nightSlider.value}%`);
-    };
-    nightSlider.addEventListener('pointerup', endNightDrag);
-    nightSlider.addEventListener('pointercancel', endNightDrag);
-    nightSlider.addEventListener('change', endNightDrag);
+      el.connText.textContent = 'Connessione GATT...';
+      const server = await bleDevice.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      cmdChar  = await service.getCharacteristic(CHAR_CMD_UUID);
+      statChar = await service.getCharacteristic(CHAR_STAT_UUID);
 
-    // Impostazioni Touch & Calibrazione
-    $('swLock').onchange = e => {
-      haptic(10);
-      sendCmd(`L:${e.target.checked ? 1 : 0}`);
-      showToast(e.target.checked ? 'Tasto touch bloccato' : 'Tasto touch sbloccato');
-    };
+      await statChar.startNotifications();
+      statChar.addEventListener('characteristicvaluechanged', ev => {
+        const txt = new TextDecoder().decode(ev.target.value);
+        parseStatus(txt);
+      });
 
-    $('dblNight').onclick = () => { haptic(8); sendCmd('D:0'); };
-    $('dblFx').onclick    = () => { haptic(8); sendCmd('D:1'); };
+      st.connected = true;
+      writeQueue.length = 0;
+      writing = false;
 
-    $('btnCal').onclick = () => {
-      const v = parseFloat($('calInput').value.replace(',', '.'));
-      if (!v || v < 8 || v > 16) return showToast('Inserisci una tensione tra 8 e 16 V');
-      haptic(12);
-      sendCmd(`C:${v.toFixed(2)}`);
-      $('calInput').value = '';
-      showToast('Calibrazione salvata su ESP32');
-    };
-
-    $('btnCalReset').onclick = () => {
-      haptic(10);
-      sendCmd('C:0');
-      showToast('Fattore ripristinato a 11.00');
-    };
-
-    // Genera icona PNG 512x512 e manifest PWA inline (per schermata Home Android/iOS)
-    function setupAppIconAndManifest() {
+      // Initial read + query
       try {
-        const s = 512;
-        const c = document.createElement('canvas');
-        c.width = s;
-        c.height = s;
-        const ctx = c.getContext('2d');
+        const initVal = await statChar.readValue();
+        parseStatus(new TextDecoder().decode(initVal));
+      } catch (_) {}
+      sendCmd('Q');
 
-        const rrect = (x, y, w, h, r) => {
-          ctx.beginPath();
-          ctx.moveTo(x + r, y);
-          ctx.arcTo(x + w, y, x + w, y + h, r);
-          ctx.arcTo(x + w, y + h, x, y + h, r);
-          ctx.arcTo(x, y + h, x, y, r);
-          ctx.arcTo(x, y, x + w, y, r);
-          ctx.closePath();
-        };
+      clearInterval(countdownHandle);
+      countdownHandle = setInterval(() => {
+        if (st.connected && st.tRemSec > 0) {
+          st.tRemSec--;
+          el.timerClock.textContent = formatTimer(st.tRemSec);
+        }
+      }, 1000);
 
-        // Sfondo full-bleed dark premium
-        const bg = ctx.createRadialGradient(256, 200, 30, 256, 256, 360);
-        bg.addColorStop(0, '#1c2333');
-        bg.addColorStop(1, '#0b0d12');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, s, s);
-
-        // Alone luminoso caldo
-        const halo = ctx.createRadialGradient(256, 245, 24, 256, 245, 215);
-        halo.addColorStop(0, 'rgba(253, 230, 138, 0.72)');
-        halo.addColorStop(0.45, 'rgba(245, 158, 11, 0.28)');
-        halo.addColorStop(1, 'rgba(11, 13, 18, 0)');
-        ctx.fillStyle = halo;
-        ctx.fillRect(0, 0, s, s);
-
-        // Coperchio superiore lampada
-        rrect(176, 108, 160, 34, 17);
-        ctx.fillStyle = '#334155';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-
-        // Corpo diffusore luminoso COB
-        const lampGrad = ctx.createLinearGradient(0, 152, 0, 360);
-        lampGrad.addColorStop(0, '#fffbeb');
-        lampGrad.addColorStop(0.45, '#fbbf24');
-        lampGrad.addColorStop(1, '#d97706');
-        rrect(162, 152, 188, 208, 52);
-        ctx.fillStyle = lampGrad;
-        ctx.shadowColor = 'rgba(245, 158, 11, 0.55)';
-        ctx.shadowBlur = 34;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-
-        // Filamento COB centrale brillante
-        rrect(236, 186, 40, 140, 20);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-        ctx.fill();
-
-        // Base solida lampada
-        rrect(144, 372, 224, 42, 21);
-        ctx.fillStyle = '#263043';
-        ctx.fill();
-        ctx.strokeStyle = '#475569';
-        ctx.lineWidth = 5;
-        ctx.stroke();
-
-        const pngUrl = c.toDataURL('image/png');
-        const appleLink = $('appleTouchIcon');
-        if (appleLink) appleLink.href = pngUrl;
-
-        const manifest = {
-          name: 'Lampada LED',
-          short_name: 'Lampada',
-          start_url: window.location.href,
-          display: 'standalone',
-          background_color: '#0b0d12',
-          theme_color: '#0b0d12',
-          icons: [
-            { src: pngUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-          ]
-        };
-        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-        const manifestLink = $('appManifest');
-        if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
-      } catch (e) {
-        console.warn('Icon/manifest init skipped:', e);
+      showToast('Connessa a Lampada LED');
+      renderUI();
+    } catch (err) {
+      if (err && err.name !== 'NotFoundError') {
+        showToast('Errore connessione BLE');
+        console.error(err);
       }
+      onDisconnected();
     }
+  }
 
-    // Inizializzazione visiva slider, icona PWA e supporto offline
-    setRangeFill(briSlider);
-    setRangeFill(nightSlider);
-    setupAppIconAndManifest();
+  function onDisconnected() {
+    st.connected = false;
+    cmdChar = null;
+    statChar = null;
+    writeQueue.length = 0;
+    writing = false;
+    clearInterval(countdownHandle);
+    renderUI();
+  }
 
-    if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+  // ==================== EVENT HANDLERS ====================
+  el.btnConnect.addEventListener('click', connectBle);
+
+  el.btnPower.addEventListener('click', () => {
+    const next = st.pwr ? 0 : 1;
+    st.pwr = next;
+    renderUI();
+    sendCmd(`P:${next}`);
+  });
+
+  el.btnNight.addEventListener('click', () => {
+    const next = (st.pwr === 1 && st.night === 1) ? 0 : 1;
+    st.night = next;
+    if (next === 1) st.pwr = 1;
+    renderUI();
+    sendCmd(`N:${next}`);
+  });
+
+  function stepNightBrightness(delta) {
+    const next = Math.max(1, Math.min(30, st.nightBri + delta));
+    if (next === st.nightBri) return;
+    lockControl('nightBri', 900);
+    st.nightBri = next;
+    setSliderVal(el.sliderNightBri, next);
+    el.setNightBriVal.textContent = `${next}%`;
+    renderUI();
+    sendCmd(`M:${next}`);
+    showToast(`Luce notturna salvata al ${next}%`);
+  }
+  el.btnNightMinus.addEventListener('click', () => stepNightBrightness(-1));
+  el.btnNightPlus.addEventListener('click', () => stepNightBrightness(1));
+
+  // Main Brightness Slider
+  makeThrottledSlider(el.sliderBri, 'bri', v => {
+    st.bri = v;
+    st.night = 0;
+    st.pwr = 1;
+    el.briVal.textContent = `${v}%`;
+    renderUI();
+  }, v => sendCmd(`B:${v}`), 55);
+
+  el.briPresets.addEventListener('click', e => {
+    const btn = e.target.closest('[data-bri]');
+    if (!btn) return;
+    const v = parseInt(btn.dataset.bri, 10);
+    lockControl('bri', 700);
+    st.bri = v; st.night = 0; st.pwr = 1;
+    setSliderVal(el.sliderBri, v);
+    el.briVal.textContent = `${v}%`;
+    renderUI();
+    sendCmd(`B:${v}`);
+  });
+
+  // Effects
+  el.fxGrid.addEventListener('click', e => {
+    const btn = e.target.closest('[data-fx]');
+    if (!btn) return;
+    const fx = parseInt(btn.dataset.fx, 10);
+    st.eff = fx; st.night = 0; st.pwr = 1;
+    renderUI();
+    sendCmd(`E:${fx}`);
+  });
+
+  // Speed sliders (both inline and in settings stay perfectly synced)
+  function applyFxSpeedVisual(v) {
+    st.fxSpd = v;
+    setSliderVal(el.sliderFxSpdInline, v);
+    setSliderVal(el.sliderFxSpdSet, v);
+    el.fxSpdInlineVal.textContent = `${v}%`;
+    el.setFxSpdVal.textContent = `${v}%`;
+  }
+  makeThrottledSlider(el.sliderFxSpdInline, 'fxSpd', applyFxSpeedVisual, v => sendCmd(`V:${v}`), 70);
+  makeThrottledSlider(el.sliderFxSpdSet,    'fxSpd', applyFxSpeedVisual, v => sendCmd(`V:${v}`), 70);
+
+  // Timer
+  document.querySelectorAll('#cardTimer [data-min]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const m = parseInt(btn.dataset.min, 10);
+      sendCmd(`T:${m}`);
+      showToast(`Timer avviato: ${m} min`);
+    });
+  });
+  el.btnSetCustomTimer.addEventListener('click', () => {
+    const m = parseInt(el.inputCustomMin.value, 10);
+    if (!m || m < 1 || m > 720) {
+      showToast('Inserisci tra 1 e 720 minuti');
+      return;
     }
-  </script>
+    sendCmd(`T:${m}`);
+    el.inputCustomMin.value = '';
+    showToast(`Timer avviato: ${m} min`);
+  });
+  el.btnCancelTimer.addEventListener('click', () => {
+    sendCmd('T:0');
+    showToast('Timer annullato');
+  });
+  el.chkSunset.addEventListener('change', () => {
+    lockControl('sunset', 700);
+    const v = el.chkSunset.checked ? 1 : 0;
+    st.sunset = v;
+    sendCmd(`S:${v}`);
+  });
+
+  // Settings: Night Brightness (saved to ESP32 Flash!)
+  makeThrottledSlider(el.sliderNightBri, 'nightBri', v => {
+    st.nightBri = v;
+    el.setNightBriVal.textContent = `${v}%`;
+    el.nightBtnPct.textContent = `${v}%`;
+    el.nightQuickVal.textContent = `${v}%`;
+    if (st.pwr === 1 && st.night === 1) {
+      el.heroState.textContent = `Notturna · ${v}%`;
+    }
+  }, v => sendCmd(`M:${v}`), 70);
+
+  // Settings: MOSFET Knee calibration
+  makeThrottledSlider(el.sliderKnee, 'knee', v => {
+    st.knee = v;
+    el.setKneeVal.textContent = `${(v * 0.01).toFixed(2)}%`;
+  }, v => sendCmd(`K:${v}`), 70);
+
+  el.btnTestMin1.addEventListener('click', () => {
+    lockControl('bri', 800);
+    st.eff = 0; st.night = 0; st.pwr = 1; st.bri = 1;
+    setSliderVal(el.sliderBri, 1);
+    el.briVal.textContent = '1%';
+    renderUI();
+    sendCmd('E:0');
+    sendCmd('B:1');
+    showToast('Luce fissa all\'1%: ora regola lo slider sopra');
+  });
+
+  // Settings: Soft Fade ms
+  makeThrottledSlider(el.sliderFade, 'fadeMs', v => {
+    st.fadeMs = v;
+    el.setFadeVal.textContent = v === 0 ? 'Istantaneo' : `${v} ms`;
+  }, v => sendCmd(`F:${v}`), 80);
+
+  // Settings: Touch Lock
+  el.chkTouchLock.addEventListener('change', () => {
+    lockControl('tLock', 700);
+    const v = el.chkTouchLock.checked ? 1 : 0;
+    st.tLock = v;
+    sendCmd(`L:${v}`);
+    showToast(v ? 'Tasto touch bloccato' : 'Tasto touch sbloccato');
+  });
+
+  // Settings: Double Tap Mode (0/1/2)
+  el.segDblTap.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-val]');
+    if (!btn) return;
+    const v = parseInt(btn.dataset.val, 10);
+    lockControl('dblMode', 700);
+    st.dblMode = v;
+    renderUI();
+    sendCmd(`D:${v}`);
+    showToast('Azione doppio tocco salvata');
+  });
+
+  // Settings: Boot Power Mode (0/1/2)
+  el.segBootMode.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-val]');
+    if (!btn) return;
+    const v = parseInt(btn.dataset.val, 10);
+    lockControl('bootMode', 700);
+    st.bootMode = v;
+    renderUI();
+    sendCmd(`A:${v}`);
+    showToast('Comportamento avvio salvato');
+  });
+
+  // Settings: Thermal Sustain PETG
+  makeThrottledSlider(el.sliderThSust, 'thSust', v => {
+    st.thSust = v;
+    el.setThSustVal.textContent = `${v}%`;
+  }, v => sendCmd(`H:${v}`), 80);
+
+  // Settings: Multimeter Calibration
+  el.btnApplyCal.addEventListener('click', () => {
+    const val = parseFloat(el.inputCalVolt.value);
+    if (!val || val < 8.0 || val > 16.0) {
+      showToast('Inserisci Volt tra 8.00 e 16.00');
+      return;
+    }
+    sendCmd(`C:${val.toFixed(2)}`);
+    el.inputCalVolt.value = '';
+    showToast(`Calibrata su ${val.toFixed(2)} V`);
+  });
+  el.btnResetCal.addEventListener('click', () => {
+    sendCmd('C:0');
+    showToast('Calibrazione Volt ripristinata (11.00)');
+  });
+
+  // Settings: 2-tap Factory Reset (no intrusive browser confirm dialog)
+  el.btnFactoryReset.addEventListener('click', () => {
+    const now = Date.now();
+    if (now > resetConfirmArm) {
+      resetConfirmArm = now + 3500;
+      el.btnFactoryReset.textContent = 'Conferma?';
+      setTimeout(() => {
+        if (Date.now() >= resetConfirmArm) {
+          el.btnFactoryReset.textContent = 'Ripristina';
+        }
+      }, 3600);
+      return;
+    }
+    resetConfirmArm = 0;
+    el.btnFactoryReset.textContent = 'Ripristina';
+    sendCmd('R:1');
+    showToast('Impostazioni ripristinate ai valori predefiniti');
+  });
+
+  // Browser Web Bluetooth check
+  if (!navigator.bluetooth) {
+    el.bannerBle.classList.add('show');
+  }
+  renderUI();
+})();
+</script>
 </body>
 </html>
